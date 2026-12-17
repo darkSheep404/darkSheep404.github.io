@@ -44,12 +44,120 @@
   th .sort-arrow{font-size:10px; margin-left:4px; color:#98a2b3;}
   th .sort-arrow.active{color:var(--accent);}
 
-  .filter-row th{padding:6px 8px; background:#fcfcfd; border-bottom:1px solid var(--line);}
-  .filter-row select{
-    width:100%; font-size:11px; padding:4px 6px; border:1px solid var(--line-strong);
-    border-radius:5px; background:#fff; color:#475467; outline:none;
+  /* 筛选栏：独立于横向滚动的表格，手机上也始终可见 */
+  .filter-panel{
+    background:var(--card); border:1px solid var(--line); border-radius:10px;
+    padding:12px 16px 14px; margin:0 0 12px;
+    box-shadow:0 1px 3px rgba(16,24,40,.04);
   }
-  .filter-row select:focus{border-color:var(--accent);}
+  .filter-head{display:flex; align-items:center; gap:10px; min-height:24px; margin-bottom:10px;}
+  .filter-title{font-size:13px; font-weight:700; color:#344054;}
+  .result-count{font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums;}
+  .result-count.is-filtered{color:var(--price-color); font-weight:600;}
+  .reset-btn{
+    margin-left:auto; border:1px solid var(--line-strong); background:#fff; color:#475467;
+    font:inherit; font-size:12px; line-height:1; padding:6px 10px; border-radius:6px; cursor:pointer;
+    transition:border-color .15s, color .15s, background .15s;
+  }
+  .reset-btn:hover:not(:disabled){border-color:var(--accent); color:var(--accent); background:#f7f9ff;}
+  .reset-btn:disabled{opacity:.45; cursor:not-allowed;}
+  .reset-btn:focus-visible,.field-select:focus-visible,.brand-toggle:focus-visible,.brand-action:focus-visible{outline:2px solid rgba(15,98,254,.35); outline-offset:1px;}
+
+  .filter-grid{
+    display:grid; grid-template-columns:minmax(220px,1.1fr) minmax(220px,1.1fr) minmax(210px,1fr) minmax(160px,.8fr);
+    gap:12px 20px; align-items:start;
+  }
+  .filter-field{min-width:0;}
+  .field-head{display:flex; align-items:baseline; justify-content:space-between; gap:8px; height:20px; margin-bottom:4px;}
+  .field-label{font-size:12px; font-weight:600; color:#475467;}
+  .field-hint{font-size:11px; color:#98a2b3;}
+  .field-value{font-size:12px; font-weight:600; color:var(--accent); font-variant-numeric:tabular-nums; white-space:nowrap;}
+  .field-value.is-all{color:#98a2b3; font-weight:500;}
+
+  /* 双滑块区间 */
+  .range-control{position:relative; height:30px; margin:0 1px;}
+  .range-track{position:absolute; left:0; right:0; top:50%; height:4px; margin-top:-2px; border-radius:999px; background:#e4e7ec; pointer-events:none;}
+  .range-fill{position:absolute; top:0; bottom:0; border-radius:999px; background:var(--accent);}
+  .range-control input[type=range]{
+    position:absolute; left:0; top:0; width:100%; height:30px; margin:0; padding:0;
+    background:transparent; -webkit-appearance:none; appearance:none; pointer-events:none; outline:none;
+  }
+  .range-control input[type=range]::-webkit-slider-runnable-track{height:30px; background:transparent; border:none;}
+  .range-control input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none; pointer-events:auto; box-sizing:border-box;
+    width:18px; height:18px; margin-top:6px; border-radius:50%;
+    background:#fff; border:2px solid var(--accent);
+    box-shadow:0 1px 3px rgba(16,24,40,.22); cursor:grab;
+  }
+  .range-control input[type=range]::-webkit-slider-thumb:active{cursor:grabbing; background:#f0f6ff;}
+  .range-control input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px rgba(15,98,254,.18),0 1px 3px rgba(16,24,40,.22);}
+  .range-control input[type=range]::-moz-range-track{height:30px; background:transparent; border:none;}
+  .range-control input[type=range]::-moz-range-thumb{
+    pointer-events:auto; box-sizing:border-box; width:18px; height:18px; border-radius:50%;
+    background:#fff; border:2px solid var(--accent);
+    box-shadow:0 1px 3px rgba(16,24,40,.22); cursor:grab;
+  }
+  .range-control input[type=range]:focus-visible::-moz-range-thumb{box-shadow:0 0 0 4px rgba(15,98,254,.18),0 1px 3px rgba(16,24,40,.22);}
+  .range-scale{display:flex; justify-content:space-between; font-size:11px; line-height:1.2; color:#98a2b3; font-variant-numeric:tabular-nums;}
+
+  /* 品牌多选 */
+  .brand-field{position:relative;}
+  .brand-toggle{
+    display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; height:32px;
+    padding:0 10px; border:1px solid var(--line-strong); border-radius:6px; background:#fff;
+    color:#475467; font:inherit; font-size:12px; line-height:1; cursor:pointer; text-align:left;
+    transition:border-color .15s;
+  }
+  .brand-toggle:hover{border-color:#98a2b3;}
+  .brand-toggle.has-value .brand-toggle-text{color:#0b4fcf; font-weight:600;}
+  .brand-toggle-text{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .brand-chevron{flex:none; font-size:10px; color:#98a2b3; transition:transform .15s;}
+  .brand-toggle[aria-expanded="true"] .brand-chevron{transform:rotate(180deg);}
+  .brand-panel{
+    position:absolute; right:0; top:calc(100% + 6px); z-index:30;
+    width:min(320px, calc(100vw - 48px)); padding:8px; background:#fff;
+    border:1px solid var(--line-strong); border-radius:10px;
+    box-shadow:0 12px 30px rgba(16,24,40,.16);
+  }
+  .brand-panel[hidden]{display:none;}
+  .brand-panel-head{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:2px 4px 8px; border-bottom:1px solid #f0f1f4;}
+  .brand-panel-title{font-size:11px; color:#98a2b3;}
+  .brand-panel-actions{display:flex; gap:4px;}
+  .brand-action{border:0; background:transparent; color:#1d4ed8; font:inherit; font-size:11px; padding:3px 5px; border-radius:4px; cursor:pointer;}
+  .brand-action:hover{background:#f0f5ff;}
+  .brand-options{display:grid; grid-template-columns:1fr 1fr; gap:2px 6px; max-height:250px; overflow:auto; padding-top:6px;}
+  .brand-opt{display:flex; align-items:center; gap:6px; padding:6px; border-radius:6px; font-size:12px; color:#344054; cursor:pointer; user-select:none;}
+  .brand-opt:hover{background:#f5f8ff;}
+  .brand-opt input{margin:0; width:14px; height:14px; flex:none; accent-color:var(--accent); cursor:pointer;}
+  .brand-opt-name{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .brand-opt-count{font-size:11px; color:#98a2b3; font-variant-numeric:tabular-nums;}
+
+  /* 智驾下拉 */
+  .select-wrap{position:relative;}
+  .field-select{
+    width:100%; height:32px; padding:0 28px 0 10px; border:1px solid var(--line-strong); border-radius:6px;
+    background:#fff; color:#475467; font:inherit; font-size:12px; cursor:pointer;
+    -webkit-appearance:none; appearance:none; outline:none; transition:border-color .15s;
+  }
+  .select-wrap:hover .field-select{border-color:#98a2b3;}
+  .field-select.has-value{color:#0b4fcf; font-weight:600;}
+  .select-arrow{position:absolute; right:10px; top:50%; transform:translateY(-50%); font-size:10px; color:#98a2b3; pointer-events:none;}
+
+  .empty-row td{padding:40px 16px; text-align:center;}
+  tr.empty-row:hover td{background:transparent;}
+  .empty-state{display:flex; flex-direction:column; align-items:center; gap:6px; color:var(--muted); font-size:12px;}
+  .empty-state strong{color:#344054; font-size:14px;}
+  .empty-state .reset-btn{margin:6px 0 0;}
+
+  @media (max-width:980px){
+    .filter-grid{grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 24px;}
+  }
+  @media (max-width:600px){
+    body{padding:20px 12px 44px;}
+    .filter-panel{padding:12px;}
+    .filter-grid{grid-template-columns:1fr; gap:12px;}
+    .brand-panel{left:0; right:auto; width:100%;}
+  }
 
   td{padding:9px 12px; border-bottom:1px solid #f0f1f4; vertical-align:middle;}
   tr:last-child td{border-bottom:none;}
@@ -117,6 +225,67 @@
     <span class="lg-laser">高阶 + 激光雷达</span>
   </div>
 
+  <section class="filter-panel" aria-label="筛选条件">
+    <div class="filter-head">
+      <span class="filter-title">筛选条件</span>
+      <span class="result-count" id="resultCount" aria-live="polite"></span>
+      <button type="button" class="reset-btn" id="resetFilters" disabled>重置筛选</button>
+    </div>
+    <div class="filter-grid">
+      <div class="filter-field">
+        <div class="field-head">
+          <span class="field-label">价格区间</span>
+          <span class="field-value is-all" id="priceValue">全部</span>
+        </div>
+        <div class="range-control">
+          <div class="range-track"><div class="range-fill" id="priceFill"></div></div>
+          <input type="range" id="priceMin" aria-label="最低价格档">
+          <input type="range" id="priceMax" aria-label="最高价格档">
+        </div>
+        <div class="range-scale"><span id="priceScaleMin"></span><span id="priceScaleMax"></span></div>
+      </div>
+      <div class="filter-field">
+        <div class="field-head">
+          <span class="field-label">续航区间</span>
+          <span class="field-value is-all" id="rangeValue">全部</span>
+        </div>
+        <div class="range-control">
+          <div class="range-track"><div class="range-fill" id="rangeFill"></div></div>
+          <input type="range" id="rangeMin" aria-label="最低 CLTC 续航">
+          <input type="range" id="rangeMax" aria-label="最高 CLTC 续航">
+        </div>
+        <div class="range-scale"><span id="rangeScaleMin"></span><span id="rangeScaleMax"></span></div>
+      </div>
+      <div class="filter-field brand-field" id="brandField">
+        <div class="field-head">
+          <span class="field-label" id="brandLabel">品牌</span>
+          <span class="field-hint">可多选</span>
+        </div>
+        <button type="button" class="brand-toggle" id="brandToggle" aria-controls="brandPanel" aria-expanded="false" aria-labelledby="brandLabel brandToggleText">
+          <span class="brand-toggle-text" id="brandToggleText">全部品牌</span>
+          <span class="brand-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div class="brand-panel" id="brandPanel" role="group" aria-label="选择品牌（可多选）" hidden>
+          <div class="brand-panel-head">
+            <span class="brand-panel-title">勾选想看的品牌</span>
+            <div class="brand-panel-actions">
+              <button type="button" class="brand-action" id="brandSelectAll">全选</button>
+              <button type="button" class="brand-action" id="brandClear">清空</button>
+            </div>
+          </div>
+          <div class="brand-options" id="brandOptions"></div>
+        </div>
+      </div>
+      <div class="filter-field">
+        <div class="field-head"><label class="field-label" for="filterAd">智驾</label></div>
+        <div class="select-wrap">
+          <select id="filterAd" class="field-select"><option value="">全部智驾</option></select>
+          <span class="select-arrow" aria-hidden="true">▾</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <div class="table-shell">
     <table id="carTable">
       <thead>
@@ -128,15 +297,6 @@
           <th data-sort="range">CLTC 续航 <span class="sort-arrow">↕</span></th>
           <th data-sort="adText">智驾标签 <span class="sort-arrow">↕</span></th>
           <th>链接</th>
-        </tr>
-        <tr class="filter-row">
-          <th><select id="filterPrice"><option value="">全部价格档</option></select></th>
-          <th><select id="filterModel"><option value="">全部车型</option></select></th>
-          <th></th>
-          <th></th>
-          <th><select id="filterRange"><option value="">全部续航</option></select></th>
-          <th><select id="filterAd"><option value="">全部智驾</option></select></th>
-          <th></th>
         </tr>
       </thead>
       <tbody id="tableBody"></tbody>
@@ -2674,17 +2834,270 @@ const rawData = [
 ];
 
 let currentSort = { key: 'priceTier', order: 1 };
-let currentFilters = { price: '', model: '', range: '', ad: '' };
 
 const tbody = document.getElementById('tableBody');
 const table = document.getElementById('carTable');
 const ths = table.querySelectorAll('th[data-sort]');
-const filterEls = {
-  price: document.getElementById('filterPrice'),
-  model: document.getElementById('filterModel'),
-  range: document.getElementById('filterRange'),
-  ad: document.getElementById('filterAd')
+
+/* ---------- 筛选：价格/续航区间、品牌多选、智驾 ---------- */
+const BRAND_PREFIXES = ['广汽丰田', '比亚迪', '吉利', '零跑', '奇瑞', '五菱', '埃安', '银河', '小鹏', '领克', '深蓝', '红旗', '智己'];
+const brandCache = new Map();
+
+function getBrand(model) {
+  if (brandCache.has(model)) return brandCache.get(model);
+  const brand = BRAND_PREFIXES.find(prefix => model.startsWith(prefix)) || model.split(/\s+/)[0];
+  brandCache.set(model, brand);
+  return brand;
+}
+
+const allBrands = [...new Set(rawData.map(item => getBrand(item.model)))]
+  .sort((a, b) => a.localeCompare(b, 'zh-CN'));
+const brandCounts = {};
+rawData.forEach(item => {
+  const brand = getBrand(item.model);
+  brandCounts[brand] = (brandCounts[brand] || 0) + 1;
+});
+
+const priceBounds = {
+  min: Math.min(...rawData.map(item => item.priceTier)),
+  max: Math.max(...rawData.map(item => item.priceTier)),
+  step: 1
 };
+const rangeBounds = {
+  min: Math.floor(Math.min(...rawData.map(item => item.range)) / 10) * 10,
+  max: Math.ceil(Math.max(...rawData.map(item => item.range)) / 10) * 10,
+  step: 10
+};
+
+const filterState = {
+  priceMin: priceBounds.min,
+  priceMax: priceBounds.max,
+  rangeMin: rangeBounds.min,
+  rangeMax: rangeBounds.max,
+  brands: new Set(),
+  ad: ''
+};
+
+const resultCountEl = document.getElementById('resultCount');
+const resetBtn = document.getElementById('resetFilters');
+
+const priceMinEl = document.getElementById('priceMin');
+const priceMaxEl = document.getElementById('priceMax');
+const priceFillEl = document.getElementById('priceFill');
+const priceValueEl = document.getElementById('priceValue');
+const priceScaleMinEl = document.getElementById('priceScaleMin');
+const priceScaleMaxEl = document.getElementById('priceScaleMax');
+
+const rangeMinEl = document.getElementById('rangeMin');
+const rangeMaxEl = document.getElementById('rangeMax');
+const rangeFillEl = document.getElementById('rangeFill');
+const rangeValueEl = document.getElementById('rangeValue');
+const rangeScaleMinEl = document.getElementById('rangeScaleMin');
+const rangeScaleMaxEl = document.getElementById('rangeScaleMax');
+
+const brandFieldEl = document.getElementById('brandField');
+const brandToggleEl = document.getElementById('brandToggle');
+const brandToggleTextEl = document.getElementById('brandToggleText');
+const brandPanelEl = document.getElementById('brandPanel');
+const brandOptionsEl = document.getElementById('brandOptions');
+const brandSelectAllEl = document.getElementById('brandSelectAll');
+const brandClearEl = document.getElementById('brandClear');
+
+const adEl = document.getElementById('filterAd');
+
+function hasActiveFilters() {
+  const brandFilterActive = filterState.brands.size > 0 && filterState.brands.size < allBrands.length;
+  return filterState.priceMin > priceBounds.min ||
+    filterState.priceMax < priceBounds.max ||
+    filterState.rangeMin > rangeBounds.min ||
+    filterState.rangeMax < rangeBounds.max ||
+    brandFilterActive ||
+    filterState.ad !== '';
+}
+
+function updateRangeUI(lo, hi, bounds, minEl, maxEl, fillEl, valueEl, unit) {
+  const span = bounds.max - bounds.min || 1;
+  const minPct = ((lo - bounds.min) / span) * 100;
+  const maxPct = ((hi - bounds.min) / span) * 100;
+  fillEl.style.left = minPct.toFixed(3) + '%';
+  fillEl.style.right = (100 - maxPct).toFixed(3) + '%';
+
+  // 两个滑块重叠时，让更容易拖动的一侧位于上层
+  minEl.style.zIndex = lo > (bounds.min + bounds.max) / 2 ? '5' : '3';
+  maxEl.style.zIndex = '4';
+
+  const lowChanged = lo > bounds.min;
+  const highChanged = hi < bounds.max;
+  let text = '全部';
+  if (lowChanged && highChanged) {
+    text = lo + ' – ' + hi + ' ' + unit;
+  } else if (highChanged) {
+    text = '≤ ' + hi + ' ' + unit;
+  } else if (lowChanged) {
+    text = '≥ ' + lo + ' ' + unit;
+  }
+  valueEl.textContent = text;
+  valueEl.classList.toggle('is-all', !lowChanged && !highChanged);
+  minEl.setAttribute('aria-valuetext', lo + ' ' + unit);
+  maxEl.setAttribute('aria-valuetext', hi + ' ' + unit);
+}
+
+function syncFilterUI() {
+  priceMinEl.value = filterState.priceMin;
+  priceMaxEl.value = filterState.priceMax;
+  rangeMinEl.value = filterState.rangeMin;
+  rangeMaxEl.value = filterState.rangeMax;
+
+  priceScaleMinEl.textContent = priceBounds.min + ' 万';
+  priceScaleMaxEl.textContent = priceBounds.max + ' 万';
+  rangeScaleMinEl.textContent = rangeBounds.min + ' km';
+  rangeScaleMaxEl.textContent = rangeBounds.max + ' km';
+  updateRangeUI(filterState.priceMin, filterState.priceMax, priceBounds, priceMinEl, priceMaxEl, priceFillEl, priceValueEl, '万');
+  updateRangeUI(filterState.rangeMin, filterState.rangeMax, rangeBounds, rangeMinEl, rangeMaxEl, rangeFillEl, rangeValueEl, 'km');
+
+  brandOptionsEl.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
+    checkbox.checked = filterState.brands.has(checkbox.value);
+  });
+  const selectedCount = filterState.brands.size;
+  const allSelected = selectedCount === allBrands.length;
+  brandToggleEl.classList.remove('has-value');
+  brandToggleEl.title = '';
+  if (selectedCount === 0 || allSelected) {
+    brandToggleTextEl.textContent = '全部品牌';
+  } else {
+    brandToggleEl.classList.add('has-value');
+    brandToggleTextEl.textContent = selectedCount === 1 ? [...filterState.brands][0] : '已选 ' + selectedCount + ' 个品牌';
+    brandToggleEl.title = [...filterState.brands].join('、');
+  }
+
+  adEl.value = filterState.ad;
+  adEl.classList.toggle('has-value', filterState.ad !== '');
+  resetBtn.disabled = !hasActiveFilters();
+}
+
+function handleFilterChange() {
+  syncFilterUI();
+  renderTable();
+}
+
+function resetFilters() {
+  filterState.priceMin = priceBounds.min;
+  filterState.priceMax = priceBounds.max;
+  filterState.rangeMin = rangeBounds.min;
+  filterState.rangeMax = rangeBounds.max;
+  filterState.brands.clear();
+  filterState.ad = '';
+  setBrandPanelOpen(false);
+  handleFilterChange();
+}
+
+function setBrandPanelOpen(open) {
+  brandPanelEl.hidden = !open;
+  brandToggleEl.setAttribute('aria-expanded', String(open));
+}
+
+function buildBrandOptions() {
+  const fragment = document.createDocumentFragment();
+  allBrands.forEach(brand => {
+    const label = document.createElement('label');
+    label.className = 'brand-opt';
+
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.value = brand;
+
+    const name = document.createElement('span');
+    name.className = 'brand-opt-name';
+    name.textContent = brand;
+
+    const count = document.createElement('span');
+    count.className = 'brand-opt-count';
+    count.textContent = brandCounts[brand];
+    count.title = brandCounts[brand] + ' 款配置';
+
+    label.append(checkbox, name, count);
+    fragment.appendChild(label);
+  });
+  brandOptionsEl.appendChild(fragment);
+}
+
+function buildAdOptions() {
+  const AD_ORDER = ['无', 'L2', 'NOA', 'HIGH', 'LASER'];
+  const AD_LABELS = { '无': '无智驾', L2: 'L2 基础', NOA: '高速 NOA', HIGH: '高阶智驾', LASER: '高阶 + 激光雷达' };
+  const present = new Set(rawData.map(item => item.ad));
+  const values = AD_ORDER.filter(value => present.has(value))
+    .concat([...present].filter(value => !AD_ORDER.includes(value)));
+  values.forEach(value => {
+    const option = document.createElement('option');
+    option.value = value;
+    option.textContent = AD_LABELS[value] || value;
+    adEl.appendChild(option);
+  });
+}
+
+function bindRangeInputs(minEl, maxEl, minKey, maxKey, bounds) {
+  [minEl, maxEl].forEach(el => {
+    el.min = bounds.min;
+    el.max = bounds.max;
+    el.step = bounds.step;
+  });
+  minEl.addEventListener('input', () => {
+    filterState[minKey] = Math.min(Number(minEl.value), filterState[maxKey]);
+    handleFilterChange();
+  });
+  maxEl.addEventListener('input', () => {
+    filterState[maxKey] = Math.max(Number(maxEl.value), filterState[minKey]);
+    handleFilterChange();
+  });
+}
+
+function initFilters() {
+  buildBrandOptions();
+  buildAdOptions();
+  bindRangeInputs(priceMinEl, priceMaxEl, 'priceMin', 'priceMax', priceBounds);
+  bindRangeInputs(rangeMinEl, rangeMaxEl, 'rangeMin', 'rangeMax', rangeBounds);
+
+  brandToggleEl.addEventListener('click', () => {
+    setBrandPanelOpen(brandPanelEl.hidden);
+  });
+  document.addEventListener('click', event => {
+    if (!brandPanelEl.hidden && !brandFieldEl.contains(event.target)) setBrandPanelOpen(false);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !brandPanelEl.hidden) {
+      setBrandPanelOpen(false);
+      brandToggleEl.focus();
+    }
+  });
+
+  brandOptionsEl.addEventListener('change', event => {
+    const checkbox = event.target;
+    if (checkbox.type !== 'checkbox') return;
+    if (checkbox.checked) {
+      filterState.brands.add(checkbox.value);
+    } else {
+      filterState.brands.delete(checkbox.value);
+    }
+    handleFilterChange();
+  });
+  brandSelectAllEl.addEventListener('click', () => {
+    allBrands.forEach(brand => filterState.brands.add(brand));
+    handleFilterChange();
+  });
+  brandClearEl.addEventListener('click', () => {
+    filterState.brands.clear();
+    handleFilterChange();
+  });
+
+  adEl.addEventListener('change', () => {
+    filterState.ad = adEl.value;
+    handleFilterChange();
+  });
+  resetBtn.addEventListener('click', resetFilters);
+  tbody.addEventListener('click', event => {
+    if (event.target.closest('[data-action="reset-filters"]')) resetFilters();
+  });
+}
 
 function formatMsrp(price) {
   if (!price || price === 'null') return '<span class="msrp-na">—</span>';
@@ -2697,11 +3110,12 @@ function renderLinks(links) {
 }
 
 function renderTable() {
+  const brandFilterActive = filterState.brands.size > 0 && filterState.brands.size < allBrands.length;
   let filteredData = rawData.filter(item => {
-    if (currentFilters.price && item.priceTier.toString() !== currentFilters.price) return false;
-    if (currentFilters.model && item.model !== currentFilters.model) return false;
-    if (currentFilters.range && item.range.toString() !== currentFilters.range) return false;
-    if (currentFilters.ad && item.ad !== currentFilters.ad) return false;
+    if (item.priceTier < filterState.priceMin || item.priceTier > filterState.priceMax) return false;
+    if (item.range < filterState.rangeMin || item.range > filterState.rangeMax) return false;
+    if (brandFilterActive && !filterState.brands.has(getBrand(item.model))) return false;
+    if (filterState.ad && item.ad !== filterState.ad) return false;
     return true;
   });
 
@@ -2718,11 +3132,24 @@ function renderTable() {
     return 0;
   });
 
-  const hasFilter = Object.values(currentFilters).some(v => v !== '');
+  const hasFilter = hasActiveFilters();
+  if (hasFilter) {
+    resultCountEl.textContent = '显示 ' + filteredData.length + ' / ' + rawData.length + ' 款配置';
+  } else {
+    resultCountEl.textContent = '共 ' + rawData.length + ' 款配置';
+  }
+  resultCountEl.classList.toggle('is-filtered', hasFilter);
+
   const canMerge = !hasFilter && currentSort.key === 'priceTier' && currentSort.order === 1;
   let tbodyHtml = '';
 
-  if (canMerge) {
+  if (filteredData.length === 0) {
+    tbodyHtml = '<tr class="empty-row"><td colspan="7"><div class="empty-state">' +
+      '<strong>没有符合条件的配置</strong>' +
+      '<span>试试放宽价格、续航区间，或减少品牌限制。</span>' +
+      '<button type="button" class="reset-btn" data-action="reset-filters">重置筛选</button>' +
+      '</div></td></tr>';
+  } else if (canMerge) {
     let i = 0;
     while (i < filteredData.length) {
       let price = filteredData[i].priceTier;
@@ -2780,35 +3207,6 @@ function renderTable() {
   });
 }
 
-function initFilters() {
-  const uniqueVals = {
-    price: [...new Set(rawData.map(d => d.priceTier))].sort((a,b) => a-b),
-    model: [...new Set(rawData.map(d => d.model))].sort(),
-    range: [...new Set(rawData.map(d => d.range))].sort((a,b) => a-b),
-    ad: [...new Set(rawData.map(d => d.ad))]
-  };
-  Object.keys(filterEls).forEach(key => {
-    let el = filterEls[key];
-    uniqueVals[key].forEach(val => {
-      let opt = document.createElement('option');
-      opt.value = val;
-      if (key === 'price' || key === 'range') {
-        opt.textContent = val + (key === 'price' ? ' 万' : ' km');
-      } else if (key === 'ad') {
-        let textMap = { L2: 'L2 基础', NOA: '高速 NOA', HIGH: '高阶智驾', LASER: '高阶 + 激光雷达' };
-        opt.textContent = textMap[val] || val;
-      } else {
-        opt.textContent = val;
-      }
-      el.appendChild(opt);
-    });
-    el.addEventListener('change', (e) => {
-      currentFilters[key] = e.target.value;
-      renderTable();
-    });
-  });
-}
-
 ths.forEach(th => {
   th.addEventListener('click', () => {
     let key = th.getAttribute('data-sort');
@@ -2823,6 +3221,7 @@ ths.forEach(th => {
 });
 
 initFilters();
+syncFilterUI();
 renderTable();
 </script>
 </body>
