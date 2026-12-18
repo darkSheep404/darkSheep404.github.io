@@ -1,0 +1,3228 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>国内 5-20 万纯电车 · 配置级价格分布（2026 · 已核实）</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#fff; --line:#e4e7ec; --line-strong:#cdd3dd;
+    --text:#1a1d23; --muted:#667085; --accent:#0f62fe; --price-color:#0b4fcf;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; padding:28px 18px 60px;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg); color:var(--text); line-height:1.55;
+  }
+  .wrap{max-width:1380px; margin:0 auto;}
+  h1{font-size:22px; font-weight:700; margin:0 0 6px;}
+  .sub{font-size:13px; color:var(--muted); margin:0 0 20px;}
+
+  .legend{display:flex; flex-wrap:wrap; gap:8px; margin:0 0 16px; font-size:12px;}
+  .legend span{padding:3px 9px; border-radius:999px; font-weight:500;}
+  .lg-l2{background:#f0f2f5; color:#475467;}
+  .lg-noa{background:#e6f0ff; color:#0b4fcf;}
+  .lg-high{background:#fff1e0; color:#b54708;}
+  .lg-laser{background:#fde8e8; color:#b42318;}
+
+  .table-shell{
+    background:var(--card); border:1px solid var(--line); border-radius:10px;
+    overflow:auto; box-shadow:0 1px 3px rgba(16,24,40,.04);
+  }
+  table{
+    width:100%; border-collapse:separate; border-spacing:0;
+    font-size:13px; min-width:1300px;
+  }
+  th{
+    background:#f9fafb; text-align:left; font-weight:600; color:#344054;
+    padding:10px 12px; border-bottom:1px solid var(--line);
+    position:sticky; top:0; z-index:3; font-size:12px; white-space:nowrap;
+  }
+  th[data-sort]{cursor:pointer; user-select:none;}
+  th[data-sort]:hover{background:#f0f2f5;}
+  th .sort-arrow{font-size:10px; margin-left:4px; color:#98a2b3;}
+  th .sort-arrow.active{color:var(--accent);}
+
+  /* 筛选栏：独立于横向滚动的表格，手机上也始终可见 */
+  .filter-panel{
+    background:var(--card); border:1px solid var(--line); border-radius:10px;
+    padding:12px 16px 14px; margin:0 0 12px;
+    box-shadow:0 1px 3px rgba(16,24,40,.04);
+  }
+  .filter-head{display:flex; align-items:center; gap:10px; min-height:24px; margin-bottom:10px;}
+  .filter-title{font-size:13px; font-weight:700; color:#344054;}
+  .result-count{font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums;}
+  .result-count.is-filtered{color:var(--price-color); font-weight:600;}
+  .reset-btn{
+    margin-left:auto; border:1px solid var(--line-strong); background:#fff; color:#475467;
+    font:inherit; font-size:12px; line-height:1; padding:6px 10px; border-radius:6px; cursor:pointer;
+    transition:border-color .15s, color .15s, background .15s;
+  }
+  .reset-btn:hover:not(:disabled){border-color:var(--accent); color:var(--accent); background:#f7f9ff;}
+  .reset-btn:disabled{opacity:.45; cursor:not-allowed;}
+  .reset-btn:focus-visible,.field-select:focus-visible,.brand-toggle:focus-visible,.brand-action:focus-visible{outline:2px solid rgba(15,98,254,.35); outline-offset:1px;}
+
+  .filter-grid{
+    display:grid; grid-template-columns:minmax(220px,1.1fr) minmax(220px,1.1fr) minmax(210px,1fr) minmax(160px,.8fr);
+    gap:12px 20px; align-items:start;
+  }
+  .filter-field{min-width:0;}
+  .field-head{display:flex; align-items:baseline; justify-content:space-between; gap:8px; height:20px; margin-bottom:4px;}
+  .field-label{font-size:12px; font-weight:600; color:#475467;}
+  .field-hint{font-size:11px; color:#98a2b3;}
+  .field-value{font-size:12px; font-weight:600; color:var(--accent); font-variant-numeric:tabular-nums; white-space:nowrap;}
+  .field-value.is-all{color:#98a2b3; font-weight:500;}
+
+  /* 双滑块区间 */
+  .range-control{position:relative; height:30px; margin:0 1px;}
+  .range-track{position:absolute; left:0; right:0; top:50%; height:4px; margin-top:-2px; border-radius:999px; background:#e4e7ec; pointer-events:none;}
+  .range-fill{position:absolute; top:0; bottom:0; border-radius:999px; background:var(--accent);}
+  .range-control input[type=range]{
+    position:absolute; left:0; top:0; width:100%; height:30px; margin:0; padding:0;
+    background:transparent; -webkit-appearance:none; appearance:none; pointer-events:none; outline:none;
+  }
+  .range-control input[type=range]::-webkit-slider-runnable-track{height:30px; background:transparent; border:none;}
+  .range-control input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none; pointer-events:auto; box-sizing:border-box;
+    width:18px; height:18px; margin-top:6px; border-radius:50%;
+    background:#fff; border:2px solid var(--accent);
+    box-shadow:0 1px 3px rgba(16,24,40,.22); cursor:grab;
+  }
+  .range-control input[type=range]::-webkit-slider-thumb:active{cursor:grabbing; background:#f0f6ff;}
+  .range-control input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px rgba(15,98,254,.18),0 1px 3px rgba(16,24,40,.22);}
+  .range-control input[type=range]::-moz-range-track{height:30px; background:transparent; border:none;}
+  .range-control input[type=range]::-moz-range-thumb{
+    pointer-events:auto; box-sizing:border-box; width:18px; height:18px; border-radius:50%;
+    background:#fff; border:2px solid var(--accent);
+    box-shadow:0 1px 3px rgba(16,24,40,.22); cursor:grab;
+  }
+  .range-control input[type=range]:focus-visible::-moz-range-thumb{box-shadow:0 0 0 4px rgba(15,98,254,.18),0 1px 3px rgba(16,24,40,.22);}
+  .range-scale{display:flex; justify-content:space-between; font-size:11px; line-height:1.2; color:#98a2b3; font-variant-numeric:tabular-nums;}
+
+  /* 品牌多选 */
+  .brand-field{position:relative;}
+  .brand-toggle{
+    display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; height:32px;
+    padding:0 10px; border:1px solid var(--line-strong); border-radius:6px; background:#fff;
+    color:#475467; font:inherit; font-size:12px; line-height:1; cursor:pointer; text-align:left;
+    transition:border-color .15s;
+  }
+  .brand-toggle:hover{border-color:#98a2b3;}
+  .brand-toggle.has-value .brand-toggle-text{color:#0b4fcf; font-weight:600;}
+  .brand-toggle-text{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .brand-chevron{flex:none; font-size:10px; color:#98a2b3; transition:transform .15s;}
+  .brand-toggle[aria-expanded="true"] .brand-chevron{transform:rotate(180deg);}
+  .brand-panel{
+    position:absolute; right:0; top:calc(100% + 6px); z-index:30;
+    width:min(320px, calc(100vw - 48px)); padding:8px; background:#fff;
+    border:1px solid var(--line-strong); border-radius:10px;
+    box-shadow:0 12px 30px rgba(16,24,40,.16);
+  }
+  .brand-panel[hidden]{display:none;}
+  .brand-panel-head{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:2px 4px 8px; border-bottom:1px solid #f0f1f4;}
+  .brand-panel-title{font-size:11px; color:#98a2b3;}
+  .brand-panel-actions{display:flex; gap:4px;}
+  .brand-action{border:0; background:transparent; color:#1d4ed8; font:inherit; font-size:11px; padding:3px 5px; border-radius:4px; cursor:pointer;}
+  .brand-action:hover{background:#f0f5ff;}
+  .brand-options{display:grid; grid-template-columns:1fr 1fr; gap:2px 6px; max-height:250px; overflow:auto; padding-top:6px;}
+  .brand-opt{display:flex; align-items:center; gap:6px; padding:6px; border-radius:6px; font-size:12px; color:#344054; cursor:pointer; user-select:none;}
+  .brand-opt:hover{background:#f5f8ff;}
+  .brand-opt input{margin:0; width:14px; height:14px; flex:none; accent-color:var(--accent); cursor:pointer;}
+  .brand-opt-name{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .brand-opt-count{font-size:11px; color:#98a2b3; font-variant-numeric:tabular-nums;}
+
+  /* 智驾下拉 */
+  .select-wrap{position:relative;}
+  .field-select{
+    width:100%; height:32px; padding:0 28px 0 10px; border:1px solid var(--line-strong); border-radius:6px;
+    background:#fff; color:#475467; font:inherit; font-size:12px; cursor:pointer;
+    -webkit-appearance:none; appearance:none; outline:none; transition:border-color .15s;
+  }
+  .select-wrap:hover .field-select{border-color:#98a2b3;}
+  .field-select.has-value{color:#0b4fcf; font-weight:600;}
+  .select-arrow{position:absolute; right:10px; top:50%; transform:translateY(-50%); font-size:10px; color:#98a2b3; pointer-events:none;}
+
+  .empty-row td{padding:40px 16px; text-align:center;}
+  tr.empty-row:hover td{background:transparent;}
+  .empty-state{display:flex; flex-direction:column; align-items:center; gap:6px; color:var(--muted); font-size:12px;}
+  .empty-state strong{color:#344054; font-size:14px;}
+  .empty-state .reset-btn{margin:6px 0 0;}
+
+  @media (max-width:980px){
+    .filter-grid{grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 24px;}
+  }
+  @media (max-width:600px){
+    body{padding:20px 12px 44px;}
+    .filter-panel{padding:12px;}
+    .filter-grid{grid-template-columns:1fr; gap:12px;}
+    .brand-panel{left:0; right:auto; width:100%;}
+  }
+
+  td{padding:9px 12px; border-bottom:1px solid #f0f1f4; vertical-align:middle;}
+  tr:last-child td{border-bottom:none;}
+  tr:hover td{background:#fbfcfe;}
+  .price-boundary td{border-top:2px solid var(--line-strong);}
+
+  .price-cell{
+    font-weight:700; font-size:14px; color:var(--accent);
+    background:#f7f9ff; text-align:center; width:64px;
+    border-right:1px solid var(--line); white-space:nowrap;
+  }
+  .model-cell{font-weight:600; width:130px; border-right:1px solid var(--line);}
+  .msrp-cell{width:120px; font-weight:600; color:var(--price-color); white-space:nowrap; font-variant-numeric:tabular-nums;}
+  .trim-cell{min-width:220px;}
+  .range-cell{font-weight:600; color:#0b4fcf; width:80px; white-space:nowrap; font-variant-numeric:tabular-nums;}
+  .ad-cell{width:130px;}
+  .link-cell{min-width:200px;}
+
+  .tier-badge{
+    display:inline-block; padding:1px 6px; border-radius:4px;
+    background:#f4f5f8; color:#5d6b82; border:1px solid #d1d5db;
+    font-size:11px; font-weight:500; text-align:center;
+    margin-right:6px; line-height:1.4; vertical-align:1px;
+  }
+  .tier-入门{background:#f4f5f8; color:#475467; border-color:#d1d5db;}
+  .tier-中配{background:#f0f5ff; color:#1d4ed8; border-color:#bfdbfe;}
+  .tier-中高配{background:#f0f5ff; color:#1d4ed8; border-color:#bfdbfe;}
+  .tier-高配{background:#fff7ed; color:#c2410c; border-color:#fed7aa;}
+  .tier-次顶配{background:#fef2f2; color:#b91c1c; border-color:#fecaca;}
+  .tier-顶配{background:#fef2f2; color:#b91c1c; border-color:#fecaca;}
+
+  .tag{
+    display:inline-block; padding:2px 8px; border-radius:999px;
+    font-size:11px; font-weight:500; white-space:nowrap;
+  }
+  .t-l2{background:#f0f2f5; color:#475467;}
+  .t-noa{background:#e6f0ff; color:#0b4fcf;}
+  .t-high{background:#fff1e0; color:#b54708;}
+  .t-laser{background:#fde8e8; color:#b42318;}
+
+  .link-cell a{
+    display:inline-block; font-size:11px; padding:2px 7px; margin:1px 2px;
+    border-radius:4px; background:#f0f5ff; color:#1d4ed8; text-decoration:none;
+    border:1px solid #bfdbfe; white-space:nowrap;
+  }
+  .link-cell a:hover{background:#dbeafe; text-decoration:underline;}
+  .msrp-na{color:var(--muted); font-weight:400; font-size:11px;}
+
+  .note{
+    margin-top:22px; font-size:12px; color:var(--muted); line-height:1.7;
+    background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px;
+  }
+  .note strong{color:#344054;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>5-20 万纯电车 · 按配置拆分的价格分布（已核实）</h1>
+  <p class="sub">数据来源：汽车之家 / IT之家 / 品牌官网交叉核实。指导价为厂商指导价。<strong>点击表头排序或使用筛选时，系统会自动取消合并</strong>。链接列含官网、汽车之家等多个来源。</p>
+
+  <div class="legend">
+    <span class="lg-l2">L2 基础</span>
+    <span class="lg-noa">高速 NOA</span>
+    <span class="lg-high">高阶智驾（城市领航/高算力）</span>
+    <span class="lg-laser">高阶 + 激光雷达</span>
+  </div>
+
+  <section class="filter-panel" aria-label="筛选条件">
+    <div class="filter-head">
+      <span class="filter-title">筛选条件</span>
+      <span class="result-count" id="resultCount" aria-live="polite"></span>
+      <button type="button" class="reset-btn" id="resetFilters" disabled>重置筛选</button>
+    </div>
+    <div class="filter-grid">
+      <div class="filter-field">
+        <div class="field-head">
+          <span class="field-label">价格区间</span>
+          <span class="field-value is-all" id="priceValue">全部</span>
+        </div>
+        <div class="range-control">
+          <div class="range-track"><div class="range-fill" id="priceFill"></div></div>
+          <input type="range" id="priceMin" aria-label="最低价格档">
+          <input type="range" id="priceMax" aria-label="最高价格档">
+        </div>
+        <div class="range-scale"><span id="priceScaleMin"></span><span id="priceScaleMax"></span></div>
+      </div>
+      <div class="filter-field">
+        <div class="field-head">
+          <span class="field-label">续航区间</span>
+          <span class="field-value is-all" id="rangeValue">全部</span>
+        </div>
+        <div class="range-control">
+          <div class="range-track"><div class="range-fill" id="rangeFill"></div></div>
+          <input type="range" id="rangeMin" aria-label="最低 CLTC 续航">
+          <input type="range" id="rangeMax" aria-label="最高 CLTC 续航">
+        </div>
+        <div class="range-scale"><span id="rangeScaleMin"></span><span id="rangeScaleMax"></span></div>
+      </div>
+      <div class="filter-field brand-field" id="brandField">
+        <div class="field-head">
+          <span class="field-label" id="brandLabel">品牌</span>
+          <span class="field-hint">可多选</span>
+        </div>
+        <button type="button" class="brand-toggle" id="brandToggle" aria-controls="brandPanel" aria-expanded="false" aria-labelledby="brandLabel brandToggleText">
+          <span class="brand-toggle-text" id="brandToggleText">全部品牌</span>
+          <span class="brand-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div class="brand-panel" id="brandPanel" role="group" aria-label="选择品牌（可多选）" hidden>
+          <div class="brand-panel-head">
+            <span class="brand-panel-title">勾选想看的品牌</span>
+            <div class="brand-panel-actions">
+              <button type="button" class="brand-action" id="brandSelectAll">全选</button>
+              <button type="button" class="brand-action" id="brandClear">清空</button>
+            </div>
+          </div>
+          <div class="brand-options" id="brandOptions"></div>
+        </div>
+      </div>
+      <div class="filter-field">
+        <div class="field-head"><label class="field-label" for="filterAd">智驾</label></div>
+        <div class="select-wrap">
+          <select id="filterAd" class="field-select"><option value="">全部智驾</option></select>
+          <span class="select-arrow" aria-hidden="true">▾</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="table-shell">
+    <table id="carTable">
+      <thead>
+        <tr>
+          <th data-sort="priceTier">价格档 <span class="sort-arrow">↕</span></th>
+          <th data-sort="model">车型 <span class="sort-arrow">↕</span></th>
+          <th data-sort="trim">具体配置 <span class="sort-arrow">↕</span></th>
+          <th data-sort="verifiedPrice">指导价 <span class="sort-arrow">↕</span></th>
+          <th data-sort="range">CLTC 续航 <span class="sort-arrow">↕</span></th>
+          <th data-sort="adText">智驾标签 <span class="sort-arrow">↕</span></th>
+          <th>链接</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+
+  <div class="note">
+    <strong>指导价说明：</strong>列为厂商官方指导价（MSRP），数据经汽车之家车系页核实。部分车型仅核实到价格区间。标注"—"的为待核实。<br>
+    <strong>链接说明：</strong>每行链接列含官网车系页、汽车之家车系页/报价页、新闻报道等多个来源，可交叉核实价格与配置。<br>
+    <strong>档位标签：</strong> <span class="tier-badge tier-入门">入门</span> 代表车系最低配，<span class="tier-badge tier-中配">中配</span> / <span class="tier-badge tier-高配">高配</span> 代表主流走量或配置较高的版本，<span class="tier-badge tier-顶配">顶配</span> 代表车系天花板。<br>
+    <strong>排序：</strong>点击表头可自由排序。使用排序或筛选时，合并状态会自动解除为单行展示。
+  </div>
+</div>
+
+<script>
+const rawData = [
+  {
+    "id": 79,
+    "priceTier": 5,
+    "model": "奇瑞 QQ3 EV",
+    "trim": "310 热爱版",
+    "tier": "入门",
+    "range": 310,
+    "ad": "无",
+    "adText": "无智驾",
+    "originalLink": "https://www.autohome.com.cn/8499/",
+    "verifiedPrice": "5.89万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "autohome 8499价格页确认",
+    "links": [
+      {
+        "label": "汽车之家",
+        "url": "https://www.autohome.com.cn/8499/price.html"
+      },
+      {
+        "label": "参数配置",
+        "url": "https://www.autohome.com.cn/config/series/8499.html"
+      },
+      {
+        "label": "口碑",
+        "url": "https://k.autohome.com.cn/8499/"
+      }
+    ]
+  },
+  {
+    "id": 81,
+    "priceTier": 5,
+    "model": "零跑 T03",
+    "trim": "310 舒享版",
+    "tier": "入门",
+    "range": 310,
+    "ad": "无",
+    "adText": "无智驾",
+    "originalLink": "https://www.autohome.com.cn/5515/",
+    "verifiedPrice": "5.99万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "autohome 5515价格页确认",
+    "links": [
+      {
+        "label": "汽车之家",
+        "url": "https://www.autohome.com.cn/5515/price.html"
+      },
+      {
+        "label": "参数配置",
+        "url": "https://www.autohome.com.cn/config/series/5515.html"
+      },
+      {
+        "label": "零跑官网",
+        "url": "https://www-app.leapmotor.cn/configuration-v4.html?carCode=2027T03"
+      }
+    ]
+  },
+  {
+    "id": 83,
+    "priceTier": 5,
+    "model": "五菱 缤果Pro",
+    "trim": "330km 尊享款",
+    "tier": "入门",
+    "range": 330,
+    "ad": "无",
+    "adText": "无智驾",
+    "originalLink": "https://www.autohome.com.cn/8585/",
+    "verifiedPrice": "5.68万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "autohome 8585价格页确认",
+    "links": [
+      {
+        "label": "汽车之家",
+        "url": "https://www.autohome.com.cn/8585/price.html"
+      },
+      {
+        "label": "参数配置",
+        "url": "https://www.autohome.com.cn/config/series/8585.html"
+      },
+      {
+        "label": "口碑",
+        "url": "https://k.autohome.com.cn/8585/"
+      }
+    ]
+  },
+  {
+    "verificationNote": "汽车之家series ID 6762，2027款 320KM 活力版 指导价6.59万",
+    "links": [
+      {
+        "url": "https://www.byd.com/cn",
+        "label": "比亚迪官网"
+      },
+      {
+        "url": "https://www.autohome.com.cn/6762/",
+        "label": "汽车之家-海鸥"
+      },
+      {
+        "url": "https://www.autohome.com.cn/6762/price.html",
+        "label": "汽车之家报价页"
+      }
+    ],
+    "id": 61,
+    "ad": "L2",
+    "adText": "L2 基础",
+    "verifiedPrice": "6.59万",
+    "verificationStatus": "confirmed",
+    "trim": "320KM 活力版",
+    "range": 320,
+    "priceTier": 6,
+    "model": "比亚迪 海鸥",
+    "priceUnit": "万",
+    "tier": "入门"
+  },
+  {
+    "verificationNote": "汽车之家series ID 7806，2026款 310km 向往版6.48万",
+    "links": [
+      {
+        "url": "https://www.galaxy-geely.com/xingyuan",
+        "label": "银河官网-星愿"
+      },
+      {
+        "url": "https://www.autohome.com.cn/7806/",
+        "label": "汽车之家-星愿"
+      },
+      {
+        "url": "https://www.autohome.com.cn/7806/price.html",
+        "label": "汽车之家报价页"
+      }
+    ],
+    "id": 66,
+    "ad": "L2",
+    "adText": "L2 基础",
+    "verifiedPrice": "6.48万",
+    "verificationStatus": "confirmed",
+    "trim": "310km 向往版",
+    "range": 310,
+    "priceTier": 6,
+    "model": "吉利星愿",
+    "priceUnit": "万",
+    "tier": "入门"
+  },
+  {
+    "verificationNote": "汽车之家series ID 8433，指导价6.58-9.28万。小型纯电SUV。",
+    "links": [
+      {
+        "label": "零跑A10配置页",
+        "url": "https://www-app.leapmotor.cn/configuration-v4.html?carCode=2027A10"
+      },
+      {
+        "label": "汽车之家-零跑A10",
+        "url": "https://www.autohome.com.cn/8433/"
+      },
+      {
+        "label": "汽车之家报价页",
+        "url": "https://www.autohome.com.cn/8433/price.html"
+      }
+    ],
+    "id": 76,
+    "ad": "L2",
+    "adText": "L2 基础",
+    "verifiedPrice": "6.58万",
+    "verificationStatus": "confirmed",
+    "trim": "基础版",
+    "range": 330,
+    "priceTier": 6,
+    "model": "零跑 A10",
+    "priceUnit": "万",
+    "tier": "入门"
+  },
+  {
+    "id": 80,
+    "priceTier": 6,
+    "model": "奇瑞 QQ3 EV",
+    "trim": "420 热爱版",
+    "tier": "入门",
+    "range": 420,
+    "ad": "无",
+    "adText": "无智驾",
+    "originalLink": "https://www.autohome.com.cn/8499/",
+    "verifiedPrice": "6.89万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "autohome 8499价格页确认",
+    "links": [
+      {
+        "label": "汽车之家",
+        "url": "https://www.autohome.com.cn/8499/price.html"
+      },
+      {
+        "label": "参数配置",
+        "url": "https://www.autohome.com.cn/config/series/8499.html"
+      },
+      {
+        "label": "口碑",
+        "url": "https://k.autohome.com.cn/8499/"
+      }
+    ]
+  },
+  {
+    "id": 82,
+    "priceTier": 6,
+    "model": "零跑 T03",
+    "trim": "403 舒享版",
+    "tier": "中配",
+    "range": 403,
+    "ad": "无",
+    "adText": "无智驾",
+    "originalLink": "https://www.autohome.com.cn/5515/",
+    "verifiedPrice": "6.99万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "autohome 5515价格页确认",
+    "links": [
+      {
+        "label": "汽车之家",
+        "url": "https://www.autohome.com.cn/5515/price.html"
+      },
+      {
+        "label": "参数配置",
+        "url": "https://www.autohome.com.cn/config/series/5515.html"
+      },
+      {
+        "label": "零跑官网",
+        "url": "https://www-app.leapmotor.cn/configuration-v4.html?carCode=2027T03"
+      }
+    ]
+  },
+  {
+    "id": 84,
+    "priceTier": 6,
+    "model": "五菱 缤果Pro",
+    "trim": "403km 旗舰款",
+    "tier": "高配",
+    "range": 403,
+    "ad": "无",
+    "adText": "无智驾",
+    "originalLink": "https://www.autohome.com.cn/8585/",
+    "verifiedPrice": "7.08万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "autohome 8585价格页确认",
+    "links": [
+      {
+        "label": "汽车之家",
+        "url": "https://www.autohome.com.cn/8585/price.html"
+      },
+      {
+        "label": "参数配置",
+        "url": "https://www.autohome.com.cn/config/series/8585.html"
+      },
+      {
+        "label": "口碑",
+        "url": "https://k.autohome.com.cn/8585/"
+      }
+    ]
+  },
+  {
+    "verificationNote": "汽车之家确认2027款 320KM 自由版7.29万",
+    "links": [
+      {
+        "url": "https://www.byd.com/cn",
+        "label": "比亚迪官网"
+      },
+      {
+        "url": "https://www.autohome.com.cn/6762/",
+        "label": "汽车之家-海鸥"
+      },
+      {
+        "url": "https://www.autohome.com.cn/6762/price.html",
+        "label": "汽车之家报价页"
+      }
+    ],
+    "id": 62,
+    "ad": "L2",
+    "adText": "L2 基础",
+    "verifiedPrice": "7.29万",
+    "verificationStatus": "confirmed",
+    "trim": "320KM 自由版",
+    "range": 320,
+    "priceTier": 7,
+    "model": "比亚迪 海鸥",
+    "priceUnit": "万",
+    "tier": "中配"
+  },
+  {
+    "verificationNote": "汽车之家确认2027款 420KM 自在版7.59万",
+    "links": [
+      {
+        "url": "https://www.byd.com/cn",
+        "label": "比亚迪官网"
+      },
+      {
+        "url": "https://www.autohome.com.cn/6762/",
+        "label": "汽车之家-海鸥"
+      },
+      {
+        "url": "https://www.autohome.com.cn/6762/price.html",
+        "label": "汽车之家报价页"
+      }
+    ],
+    "id": 63,
+    "ad": "L2",
+    "adText": "L2 基础",
+    "verifiedPrice": "7.59万",
+    "verificationStatus": "confirmed",
+    "trim": "420KM 自在版",
+    "range": 420,
+    "priceTier": 7,
+    "model": "比亚迪 海鸥",
+    "priceUnit": "万",
+    "tier": "中高配"
+  },
+  {
+    "verificationNote": "汽车之家确认2026款 310km 乘风版7.18万",
+    "links": [
+      {
+        "url": "https://www.galaxy-geely.com/xingyuan",
+        "label": "银河官网-星愿"
+      },
+      {
+        "url": "https://www.autohome.com.cn/7806/",
+        "label": "汽车之家-星愿"
+      },
+      {
+        "url": "https://www.autohome.com.cn/7806/price.html",
+        "label": "汽车之家报价页"
+      }
+    ],
+    "id": 67,
+    "ad": "L2",
+    "adText": "L2 基础",
+    "verifiedPrice": "7.18万",
+    "verificationStatus": "confirmed",
+    "trim": "310km 乘风版",
+    "range": 310,
+    "priceTier": 7,
+    "model": "吉利星愿",
+    "priceUnit": "万",
+    "tier": "中配"
+  },
+  {
+    "verificationNote": "汽车之家确认2026款 410km 向往版7.18万",
+    "links": [
+      {
+        "url": "https://www.galaxy-geely.com/xingyuan",
+        "label": "银河官网-星愿"
+      },
+      {
+        "url": "https://www.autohome.com.cn/7806/",
+        "label": "汽车之家-星愿"
+      },
+      {
+        "url": "https://www.autohome.com.cn/7806/price.html",
+        "label": "汽车之家报价页"
+      }
+    ],
+    "id": 68,
+    "ad": "L2",
+    "adText": "L2 基础",
+    "verifiedPrice": "7.18万",
+    "verificationStatus": "confirmed",
+    "trim": "410km 向往版",
+    "range": 410,
+    "priceTier": 7,
+    "model": "吉利星愿",
+    "priceUnit": "万",
+    "tier": "中配"
+  },
+  {
+    "verificationNote": "汽车之家series ID 7538，2027款 301KM 领航型7.48万",
+    "links": [
+      {
+        "url": "https://www.byd.com/cn",
+        "label": "比亚迪官网"
+      },
+      {
+        "url": "https://www.autohome.com.cn/7538/",
+        "label": "汽车之家-元UP"
+      },
+      {
+        "url": "https://www.autohome.com.cn/7538/price.html",
+        "label": "汽车之家报价页"
+      }
+    ],
+    "id": 72,
+    "ad": "L2",
+    "adText": "L2 基础",
+    "verifiedPrice": "7.48万",
+    "verificationStatus": "confirmed",
+    "trim": "301KM型",
+    "range": 301,
+    "priceTier": 7,
+    "model": "比亚迪 元UP",
+    "priceUnit": "万",
+    "tier": "入门"
+  },
+  {
+    "verificationNote": "汽车之家确认2027款 420KM 飞翔版8.29万",
+    "links": [
+      {
+        "url": "https://www.byd.com/cn",
+        "label": "比亚迪官网"
+      },
+      {
+        "url": "https://www.autohome.com.cn/6762/",
+        "label": "汽车之家-海鸥"
+      },
+      {
+        "url": "https://www.autohome.com.cn/6762/price.html",
+        "label": "汽车之家报价页"
+      }
+    ],
+    "id": 64,
+    "ad": "L2",
+    "adText": "L2 基础",
+    "verifiedPrice": "8.29万",
+    "verificationStatus": "confirmed",
+    "trim": "420KM 飞翔版",
+    "range": 420,
+    "priceTier": 8,
+    "model": "比亚迪 海鸥",
+    "priceUnit": "万",
+    "tier": "高配"
+  },
+  {
+    "verificationNote": "汽车之家确认2026款 410km 乘风版7.88万",
+    "links": [
+      {
+        "url": "https://www.galaxy-geely.com/xingyuan",
+        "label": "银河官网-星愿"
+      },
+      {
+        "url": "https://www.autohome.com.cn/7806/",
+        "label": "汽车之家-星愿"
+      },
+      {
+        "url": "https://www.autohome.com.cn/7806/price.html",
+        "label": "汽车之家报价页"
+      }
+    ],
+    "id": 69,
+    "ad": "L2",
+    "adText": "L2 基础",
+    "verifiedPrice": "7.88万",
+    "verificationStatus": "confirmed",
+    "trim": "410km 乘风版",
+    "range": 410,
+    "priceTier": 8,
+    "model": "吉利星愿",
+    "priceUnit": "万",
+    "tier": "中高配"
+  },
+  {
+    "verificationNote": "汽车之家确认2026款 480km 探索版8.68万",
+    "links": [
+      {
+        "url": "https://www.galaxy-geely.com/xingyuan",
+        "label": "银河官网-星愿"
+      },
+      {
+        "url": "https://www.autohome.com.cn/7806/",
+        "label": "汽车之家-星愿"
+      },
+      {
+        "url": "https://www.autohome.com.cn/7806/price.html",
+        "label": "汽车之家报价页"
+      }
+    ],
+    "id": 70,
+    "ad": "L2",
+    "adText": "L2 基础",
+    "verifiedPrice": "8.68万",
+    "verificationStatus": "confirmed",
+    "trim": "480km 探索版",
+    "range": 480,
+    "priceTier": 8,
+    "model": "吉利星愿",
+    "priceUnit": "万",
+    "tier": "高配"
+  },
+  {
+    "verificationNote": "汽车之家确认2027款 401KM 领航型8.18万",
+    "links": [
+      {
+        "url": "https://www.byd.com/cn",
+        "label": "比亚迪官网"
+      },
+      {
+        "url": "https://www.autohome.com.cn/7538/",
+        "label": "汽车之家-元UP"
+      },
+      {
+        "url": "https://www.autohome.com.cn/7538/price.html",
+        "label": "汽车之家报价页"
+      }
+    ],
+    "id": 73,
+    "ad": "L2",
+    "adText": "L2 基础",
+    "verifiedPrice": "8.18万",
+    "verificationStatus": "confirmed",
+    "trim": "401KM 领航型",
+    "range": 401,
+    "priceTier": 8,
+    "model": "比亚迪 元UP",
+    "priceUnit": "万",
+    "tier": "中配"
+  },
+  {
+    "id": 1,
+    "priceTier": 9,
+    "model": "零跑 Lafa5",
+    "trim": "640 基础版",
+    "tier": "入门",
+    "range": 640,
+    "ad": "L2",
+    "adText": "L2 基础",
+    "originalLink": "https://cn.leapmotor.com/",
+    "verifiedPrice": "9.78万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "汽车之家确认指导价9.78-13.18万，series ID 8278。2026广州车展上市，全域800V+3C快充，CLTC 640km。IT之家/太平洋汽车/新浪汽车多源验证。",
+    "links": [
+      {
+        "label": "零跑配置页",
+        "url": "https://www-app.leapmotor.cn/configuration-v4.html?carCode=2027Lafa5"
+      },
+      {
+        "label": "汽车之家-零跑Lafa5",
+        "url": "https://www.autohome.com.cn/8278/"
+      },
+      {
+        "label": "汽车之家报价页",
+        "url": "https://www.autohome.com.cn/8278/price.html"
+      },
+      {
+        "label": "IT之家上市报道",
+        "url": "https://www.ithome.com/1/033/224.htm"
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "priceTier": 9,
+    "model": "埃安 AION Y",
+    "trim": "Plus 430 智享版",
+    "tier": "入门",
+    "range": 430,
+    "ad": "L2",
+    "adText": "L2 基础",
+    "originalLink": "https://www.aion.com.cn/",
+    "verifiedPrice": "9.98万",
+    "priceUnit": null,
+    "verificationStatus": "confirmed",
+    "verificationNote": "autohome 5976价格页确认",
+    "links": [
+      {
+        "label": "汽车之家",
+        "url": "https://www.autohome.com.cn/5976/price.html"
+      },
+      {
+        "label": "埃安官网",
+        "url": "https://www.aion.com.cn/"
+      },
+      {
+        "label": "广汽埃安官网",
+        "url": "https://gacne.com.cn/"
+      }
+    ]
+  },
+  {
+    "verificationNote": "汽车之家确认2027款 420KM 智趣版9.99万",
+    "links": [
+      {
+        "url": "https://www.byd.com/cn",
+        "label": "比亚迪官网"
+      },
+      {
+        "url": "https://www.autohome.com.cn/6762/",
+        "label": "汽车之家-海鸥"
+      },
+      {
+        "url": "https://www.autohome.com.cn/6762/price.html",
+        "label": "汽车之家报价页"
+      }
+    ],
+    "id": 65,
+    "ad": "L2",
+    "adText": "L2 基础",
+    "verifiedPrice": "9.99万",
+    "verificationStatus": "confirmed",
+    "trim": "420KM 智趣版",
+    "range": 420,
+    "priceTier": 9,
+    "model": "比亚迪 海鸥",
+    "priceUnit": "万",
+    "tier": "顶配"
+  },
+  {
+    "verificationNote": "汽车之家确认2026款 480km 探索+版9.48万",
+    "links": [
+      {
+        "url": "https://www.galaxy-geely.com/xingyuan",
+        "label": "银河官网-星愿"
+      },
+      {
+        "url": "https://www.autohome.com.cn/7806/",
+        "label": "汽车之家-星愿"
+      },
+      {
+        "url": "https://www.autohome.com.cn/7806/price.html",
+        "label": "汽车之家报价页"
+      }
+    ],
+    "id": 71,
+    "ad": "L2",
+    "adText": "L2 基础",
+    "verifiedPrice": "9.48万",
+    "verificationStatus": "confirmed",
+    "trim": "480km 探索+版",
+    "range": 480,
+    "priceTier": 9,
+    "model": "吉利星愿",
+    "priceUnit": "万",
+    "tier": "顶配"
+  },
+  {
+    "verificationNote": "汽车之家确认2027款 401KM 活力型8.98万",
+    "links": [
+      {
+        "url": "https://www.byd.com/cn",
+        "label": "比亚迪官网"
+      },
+      {
+        "url": "https://www.autohome.com.cn/7538/",
+        "label": "汽车之家-元UP"
+      },
+      {
+        "url": "https://www.autohome.com.cn/7538/price.html",
+        "label": "汽车之家报价页"
+      }
+    ],
+    "id": 74,
+    "ad": "L2",
+    "adText": "L2 基础",
+    "verifiedPrice": "8.98万",
+    "verificationStatus": "confirmed",
+    "trim": "401KM 活力型",
+    "range": 401,
+    "priceTier": 9,
+    "model": "比亚迪 元UP",
+    "priceUnit": "万",
+    "tier": "中高配"
+  },
+  {
+    "verificationNote": "汽车之家确认2027款 501KM 超越型9.48万",
+    "links": [
+      {
+        "url": "https://www.byd.com/cn",
+        "label": "比亚迪官网"
+      },
+      {
+        "url": "https://www.autohome.com.cn/7538/",
+        "label": "汽车之家-元UP"
+      },
+      {
+        "url": "https://www.autohome.com.cn/7538/price.html",
+        "label": "汽车之家报价页"
+      }
+    ],
+    "id": 75,
+    "ad": "L2",
+    "adText": "L2 基础",
+    "verifiedPrice": "9.48万",
+    "verificationStatus": "confirmed",
+    "trim": "501KM 超越型",
+    "range": 501,
+    "priceTier": 9,
+    "model": "比亚迪 元UP",
+    "priceUnit": "万",
+    "tier": "高配"
+  },
+  {
+    "verificationNote": "汽车之家确认顶配505激光雷达版9.28万",
+    "links": [
+      {
+        "label": "零跑A10配置页",
+        "url": "https://www-app.leapmotor.cn/configuration-v4.html?carCode=2027A10"
+      },
+      {
+        "label": "汽车之家-零跑A10",
+        "url": "https://www.autohome.com.cn/8433/"
+      },
+      {
+        "label": "汽车之家报价页",
+        "url": "https://www.autohome.com.cn/8433/price.html"
+      }
+    ],
+    "id": 77,
+    "ad": "LASER",
+    "adText": "高阶 + 激光雷达",
+    "verifiedPrice": "9.28万",
+    "verificationStatus": "confirmed",
+    "trim": "505 激光雷达版",
+    "range": 505,
+    "priceTier": 9,
+    "model": "零跑 A10",
+    "priceUnit": "万",
+    "tier": "顶配"
+  },
+  {
+    "verificationNote": "汽车之家series ID 6139，指导价9.98-12.98万。入门自由版9.98万。",
+    "links": [
+      {
+        "url": "https://www.byd.com/cn",
+        "label": "比亚迪官网"
+      },
+      {
+        "url": "https://www.autohome.com.cn/6139/",
+        "label": "汽车之家-海豚"
+      },
+      {
+        "url": "https://www.autohome.com.cn/6139/price.html",
+        "label": "汽车之家报价页"
+      }
+    ],
+    "id": 78,
+    "ad": "L2",
+    "adText": "L2 基础",
+    "verifiedPrice": "9.98万",
+    "verificationStatus": "confirmed",
+    "trim": "自由版",
+    "range": 420,
+    "priceTier": 9,
+    "model": "比亚迪 海豚",
+    "priceUnit": "万",
+    "tier": "入门"
+  },
+  {
+    "id": 3,
+    "priceTier": 10,
+    "model": "银河 E5",
+    "trim": "530 启航版",
+    "tier": "入门",
+    "range": 530,
+    "ad": "L2",
+    "adText": "L2 基础",
+    "originalLink": "https://www.galaxy-geely.com/quanxinE5",
+    "verifiedPrice": "10.98万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "汽车之家确认指导价10.78-17.98万，series ID 7650",
+    "links": [
+      {
+        "label": "银河官网-E5",
+        "url": "https://www.galaxy-geely.com/quanxinE5"
+      },
+      {
+        "label": "汽车之家-银河E5",
+        "url": "https://www.autohome.com.cn/7650/"
+      },
+      {
+        "label": "汽车之家报价页",
+        "url": "https://www.autohome.com.cn/7650/price.html"
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "priceTier": 11,
+    "model": "零跑 Lafa5",
+    "trim": "640 高配",
+    "tier": "中配",
+    "range": 640,
+    "ad": "L2",
+    "adText": "L2 基础",
+    "originalLink": "https://cn.leapmotor.com/",
+    "verifiedPrice": "11.58万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "指导价区间确认，640km续航版对应中高配",
+    "links": [
+      {
+        "label": "零跑配置页",
+        "url": "https://www-app.leapmotor.cn/configuration-v4.html?carCode=2027Lafa5"
+      },
+      {
+        "label": "汽车之家-零跑Lafa5",
+        "url": "https://www.autohome.com.cn/8278/"
+      },
+      {
+        "label": "汽车之家报价页",
+        "url": "https://www.autohome.com.cn/8278/price.html"
+      },
+      {
+        "label": "IT之家上市报道",
+        "url": "https://www.ithome.com/1/033/224.htm"
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "priceTier": 11,
+    "model": "埃安 AION Y",
+    "trim": "Plus 510 智享版",
+    "tier": "中配",
+    "range": 510,
+    "ad": "L2",
+    "adText": "L2 基础",
+    "originalLink": "https://www.aion.com.cn/",
+    "verifiedPrice": "11.18万",
+    "priceUnit": null,
+    "verificationStatus": "confirmed",
+    "verificationNote": "autohome 5976价格页确认（2025款停产在售）",
+    "links": [
+      {
+        "label": "汽车之家",
+        "url": "https://www.autohome.com.cn/5976/price.html"
+      },
+      {
+        "label": "埃安官网",
+        "url": "https://www.aion.com.cn/"
+      },
+      {
+        "label": "广汽埃安官网",
+        "url": "https://gacne.com.cn/"
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "priceTier": 11,
+    "model": "小鹏 MONA M03",
+    "trim": "540 长续航 Plus",
+    "tier": "入门",
+    "range": 540,
+    "ad": "NOA",
+    "adText": "高速 NOA",
+    "originalLink": "https://www.xiaopeng.com/m03.html",
+    "verifiedPrice": "11.98万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "汽车之家精确确认：2026款 540 长续航 Plus 指导价11.98万",
+    "links": [
+      {
+        "label": "小鹏官网M03",
+        "url": "https://www.xiaopeng.com/m03.html"
+      },
+      {
+        "label": "汽车之家-MONA M03",
+        "url": "https://www.autohome.com.cn/6998/"
+      },
+      {
+        "label": "汽车之家报价页",
+        "url": "https://www.autohome.com.cn/6998/price.html"
+      }
+    ]
+  },
+  {
+    "id": 7,
+    "priceTier": 11,
+    "model": "小鹏 MONA M03",
+    "trim": "510 长续航 Max",
+    "tier": "中配",
+    "range": 510,
+    "ad": "HIGH",
+    "adText": "高阶智驾",
+    "originalLink": "https://www.xiaopeng.com/m03.html",
+    "verifiedPrice": "12.98万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "汽车之家确认：2026款 510 长续航 Max 指导价12.98万",
+    "links": [
+      {
+        "label": "小鹏官网M03",
+        "url": "https://www.xiaopeng.com/m03.html"
+      },
+      {
+        "label": "汽车之家-MONA M03",
+        "url": "https://www.autohome.com.cn/6998/"
+      },
+      {
+        "label": "汽车之家报价页",
+        "url": "https://www.autohome.com.cn/6998/price.html"
+      }
+    ]
+  },
+  {
+    "id": 8,
+    "priceTier": 11,
+    "model": "比亚迪 元PLUS",
+    "trim": "540KM 领先型",
+    "tier": "入门",
+    "range": 540,
+    "ad": "L2",
+    "adText": "L2 基础",
+    "originalLink": "https://www.byd.com/cn",
+    "verifiedPrice": "11.99万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "汽车之家确认指导价11.58-14.99万，series ID 6298。第三代元PLUS。",
+    "links": [
+      {
+        "url": "https://www.byd.com/cn",
+        "label": "比亚迪官网"
+      },
+      {
+        "label": "汽车之家-元PLUS",
+        "url": "https://www.autohome.com.cn/6298/"
+      },
+      {
+        "label": "汽车之家报价页",
+        "url": "https://www.autohome.com.cn/6298/price.html"
+      }
+    ]
+  },
+  {
+    "id": 9,
+    "priceTier": 11,
+    "model": "银河 E5",
+    "trim": "530 探索版",
+    "tier": "中配",
+    "range": 530,
+    "ad": "L2",
+    "adText": "L2 基础",
+    "originalLink": "https://www.galaxy-geely.com/quanxinE5",
+    "verifiedPrice": "11.98万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "汽车之家确认指导价区间",
+    "links": [
+      {
+        "label": "银河官网-E5",
+        "url": "https://www.galaxy-geely.com/quanxinE5"
+      },
+      {
+        "label": "汽车之家-银河E5",
+        "url": "https://www.autohome.com.cn/7650/"
+      },
+      {
+        "label": "汽车之家报价页",
+        "url": "https://www.autohome.com.cn/7650/price.html"
+      }
+    ]
+  },
+  {
+    "id": 24,
+    "priceTier": 11,
+    "model": "埃安 AION Y",
+    "trim": "Plus 510 智豪版",
+    "tier": "顶配",
+    "range": 510,
+    "ad": "L2",
+    "adText": "L2 基础",
+    "originalLink": "https://www.aion.com.cn/",
+    "verifiedPrice": "11.58万",
+    "priceUnit": null,
+    "verificationStatus": "confirmed",
+    "verificationNote": "autohome 5976价格页确认",
+    "links": [
+      {
+        "label": "汽车之家",
+        "url": "https://www.autohome.com.cn/5976/price.html"
+      },
+      {
+        "label": "埃安官网",
+        "url": "https://www.aion.com.cn/"
+      },
+      {
+        "label": "广汽埃安官网",
+        "url": "https://gacne.com.cn/"
+      }
+    ]
+  },
+  {
+    "id": 10,
+    "priceTier": 12,
+    "model": "埃安 Ray7",
+    "trim": "530 后驱驾趣版",
+    "tier": "入门",
+    "range": 530,
+    "ad": "L2",
+    "adText": "L2 基础",
+    "originalLink": "https://www.aion.com.cn/",
+    "verifiedPrice": "12.38万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "汽车之家确认series ID 8757，指导价12.38-15.38万。2026-11-12上市，限时价11.47-14.47万。大5米纯电轿跑，CLTC 702km，华为电驱，192线激光雷达。新浪汽车/IT之家/百度百科多源验证。",
+    "links": [
+      {
+        "url": "https://www.aion.com.cn/show/newdetail/133889.html",
+        "label": "埃安官网-Ray7新闻"
+      },
+      {
+        "url": "https://www.autohome.com.cn/8757/",
+        "label": "汽车之家-Ray7"
+      },
+      {
+        "url": "https://www.autohome.com.cn/8757/price.html",
+        "label": "汽车之家报价页"
+      },
+      {
+        "url": "https://auto.sina.com.cn/newcar/2026-11-12/detail-iniyntuy8493942.shtml",
+        "label": "新浪汽车上市报道"
+      },
+      {
+        "url": "https://www.ithome.com/1/014/398.htm",
+        "label": "IT之家预售报道"
+      },
+      {
+        "url": "https://baike.baidu.com/item/Ray7/68391099",
+        "label": "百度百科-Ray7"
+      }
+    ]
+  },
+  {
+    "id": 12,
+    "priceTier": 12,
+    "model": "小鹏 MONA M03",
+    "trim": "640 超长续航 Plus",
+    "tier": "中高配",
+    "range": 640,
+    "ad": "NOA",
+    "adText": "高速 NOA",
+    "originalLink": "https://www.xiaopeng.com/m03.html",
+    "verifiedPrice": "12.98万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "汽车之家精确确认：2026款 640 超长续航 Plus 指导价12.98万",
+    "links": [
+      {
+        "label": "小鹏官网M03",
+        "url": "https://www.xiaopeng.com/m03.html"
+      },
+      {
+        "label": "汽车之家-MONA M03",
+        "url": "https://www.autohome.com.cn/6998/"
+      },
+      {
+        "label": "汽车之家报价页",
+        "url": "https://www.autohome.com.cn/6998/price.html"
+      }
+    ]
+  },
+  {
+    "id": 13,
+    "priceTier": 12,
+    "model": "领克 20",
+    "trim": "540 长续航 Pro",
+    "tier": "入门",
+    "range": 540,
+    "ad": "NOA",
+    "adText": "高速 NOA",
+    "originalLink": "https://www.lynkco.com.cn/cars/20",
+    "verifiedPrice": "12.38万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "汽车之家确认series ID 7812，指导价12.38-16.38万。限时价11.88-15.88万。纯电SUV，全域800V+6C超快充，标配激光雷达。基于领克Z20大改款。百度百科/知乎多源验证。",
+    "links": [
+      {
+        "url": "https://www.lynkco.com.cn/cars/20",
+        "label": "领克官网-领克20"
+      },
+      {
+        "url": "https://www.lynkco.com.cn/cars/20/20-configurator",
+        "label": "领克配置表"
+      },
+      {
+        "url": "https://www.autohome.com.cn/7812/",
+        "label": "汽车之家-领克20"
+      },
+      {
+        "url": "https://www.autohome.com.cn/7812/price.html",
+        "label": "汽车之家报价页"
+      },
+      {
+        "url": "https://baike.baidu.com/item/%E9%A2%86%E5%85%8B20/67791127",
+        "label": "百度百科-领克20"
+      }
+    ]
+  },
+  {
+    "id": 14,
+    "priceTier": 12,
+    "model": "比亚迪 元PLUS",
+    "trim": "540KM 超越型",
+    "tier": "中配",
+    "range": 540,
+    "ad": "L2",
+    "adText": "L2 基础",
+    "originalLink": "https://www.byd.com/cn",
+    "verifiedPrice": "12.99万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "元PLUS真实，指导价区间确认",
+    "links": [
+      {
+        "url": "https://www.byd.com/cn",
+        "label": "比亚迪官网"
+      },
+      {
+        "label": "汽车之家-元PLUS",
+        "url": "https://www.autohome.com.cn/6298/"
+      },
+      {
+        "label": "汽车之家报价页",
+        "url": "https://www.autohome.com.cn/6298/price.html"
+      }
+    ]
+  },
+  {
+    "id": 15,
+    "priceTier": 12,
+    "model": "埃安 AION Y",
+    "trim": "Plus 610 智享版",
+    "tier": "高配",
+    "range": 610,
+    "ad": "L2",
+    "adText": "L2 基础",
+    "originalLink": "https://www.aion.com.cn/",
+    "verifiedPrice": "12.38万",
+    "priceUnit": null,
+    "verificationStatus": "confirmed",
+    "verificationNote": "autohome 5976价格页确认",
+    "links": [
+      {
+        "label": "汽车之家",
+        "url": "https://www.autohome.com.cn/5976/price.html"
+      },
+      {
+        "label": "埃安官网",
+        "url": "https://www.aion.com.cn/"
+      },
+      {
+        "label": "广汽埃安官网",
+        "url": "https://gacne.com.cn/"
+      }
+    ]
+  },
+  {
+    "id": 16,
+    "priceTier": 12,
+    "model": "零跑 C10",
+    "trim": "530 舒享版",
+    "tier": "入门",
+    "range": 530,
+    "ad": "L2",
+    "adText": "L2 基础",
+    "originalLink": "https://www-app.leapmotor.cn/configuration-v4.html?carCode=2027C10",
+    "verifiedPrice": "12.58万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "汽车之家确认指导价12.58-14.28万，series ID 7382",
+    "links": [
+      {
+        "label": "零跑C10配置页",
+        "url": "https://www-app.leapmotor.cn/configuration-v4.html?carCode=2027C10"
+      },
+      {
+        "label": "汽车之家-零跑C10",
+        "url": "https://www.autohome.com.cn/7382/"
+      },
+      {
+        "label": "汽车之家报价页",
+        "url": "https://www.autohome.com.cn/7382/price.html"
+      }
+    ]
+  },
+  {
+    "id": 18,
+    "priceTier": 12,
+    "model": "银河 E5",
+    "trim": "610km 远航版",
+    "tier": "高配",
+    "range": 610,
+    "ad": "L2",
+    "adText": "L2 基础",
+    "originalLink": "https://www.galaxy-geely.com/quanxinE5",
+    "verifiedPrice": "12.58万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "指导价区间确认",
+    "links": [
+      {
+        "label": "银河官网-E5",
+        "url": "https://www.galaxy-geely.com/quanxinE5"
+      },
+      {
+        "label": "汽车之家-银河E5",
+        "url": "https://www.autohome.com.cn/7650/"
+      },
+      {
+        "label": "汽车之家报价页",
+        "url": "https://www.autohome.com.cn/7650/price.html"
+      }
+    ]
+  },
+  {
+    "id": 25,
+    "priceTier": 12,
+    "model": "深蓝 SL03",
+    "trim": "530 纯电精英型",
+    "tier": "中配",
+    "range": 530,
+    "ad": "NOA",
+    "adText": "高速 NOA",
+    "originalLink": "https://www.deepal.com.cn/",
+    "verifiedPrice": "12.99万",
+    "priceUnit": null,
+    "verificationStatus": "confirmed",
+    "verificationNote": "autohome价格页核实",
+    "links": [
+      {
+        "label": "深蓝官网",
+        "url": "https://www.deepal.com.cn/"
+      },
+      {
+        "label": "长安汽车-深蓝",
+        "url": "https://www.globalchangan.com/cn/deepal.html"
+      }
+    ]
+  },
+  {
+    "id": 11,
+    "priceTier": 13,
+    "model": "埃安 Ray7",
+    "trim": "530 后驱激光版",
+    "tier": "高配",
+    "range": 530,
+    "ad": "LASER",
+    "adText": "高阶 + 激光雷达",
+    "originalLink": "https://www.aion.com.cn/",
+    "verifiedPrice": "13.38万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "汽车之家确认series ID 8757，指导价12.38-15.38万。2026-11-12上市，限时价11.47-14.47万。大5米纯电轿跑，CLTC 702km，华为电驱，192线激光雷达。新浪汽车/IT之家/百度百科多源验证。",
+    "links": [
+      {
+        "url": "https://www.aion.com.cn/show/newdetail/133889.html",
+        "label": "埃安官网-Ray7新闻"
+      },
+      {
+        "url": "https://www.autohome.com.cn/8757/",
+        "label": "汽车之家-Ray7"
+      },
+      {
+        "url": "https://www.autohome.com.cn/8757/price.html",
+        "label": "汽车之家报价页"
+      },
+      {
+        "url": "https://auto.sina.com.cn/newcar/2026-11-12/detail-iniyntuy8493942.shtml",
+        "label": "新浪汽车上市报道"
+      },
+      {
+        "url": "https://www.ithome.com/1/014/398.htm",
+        "label": "IT之家预售报道"
+      },
+      {
+        "url": "https://baike.baidu.com/item/Ray7/68391099",
+        "label": "百度百科-Ray7"
+      }
+    ]
+  },
+  {
+    "id": 17,
+    "priceTier": 13,
+    "model": "零跑 C10",
+    "trim": "605 悦享版",
+    "tier": "中配",
+    "range": 605,
+    "ad": "L2",
+    "adText": "L2 基础",
+    "originalLink": "https://www-app.leapmotor.cn/configuration-v4.html?carCode=2027C10",
+    "verifiedPrice": "13.28万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "指导价区间确认",
+    "links": [
+      {
+        "label": "零跑C10配置页",
+        "url": "https://www-app.leapmotor.cn/configuration-v4.html?carCode=2027C10"
+      },
+      {
+        "label": "汽车之家-零跑C10",
+        "url": "https://www.autohome.com.cn/7382/"
+      },
+      {
+        "label": "汽车之家报价页",
+        "url": "https://www.autohome.com.cn/7382/price.html"
+      }
+    ]
+  },
+  {
+    "id": 19,
+    "priceTier": 13,
+    "model": "埃安 Ray7",
+    "trim": "702 后驱驾趣宁德版",
+    "tier": "中高配",
+    "range": 702,
+    "ad": "L2",
+    "adText": "L2 基础",
+    "originalLink": "https://www.aion.com.cn/",
+    "verifiedPrice": "13.38万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "汽车之家确认series ID 8757，指导价12.38-15.38万。2026-11-12上市，限时价11.47-14.47万。大5米纯电轿跑，CLTC 702km，华为电驱，192线激光雷达。新浪汽车/IT之家/百度百科多源验证。",
+    "links": [
+      {
+        "url": "https://www.aion.com.cn/show/newdetail/133889.html",
+        "label": "埃安官网-Ray7新闻"
+      },
+      {
+        "url": "https://www.autohome.com.cn/8757/",
+        "label": "汽车之家-Ray7"
+      },
+      {
+        "url": "https://www.autohome.com.cn/8757/price.html",
+        "label": "汽车之家报价页"
+      },
+      {
+        "url": "https://auto.sina.com.cn/newcar/2026-11-12/detail-iniyntuy8493942.shtml",
+        "label": "新浪汽车上市报道"
+      },
+      {
+        "url": "https://www.ithome.com/1/014/398.htm",
+        "label": "IT之家预售报道"
+      },
+      {
+        "url": "https://baike.baidu.com/item/Ray7/68391099",
+        "label": "百度百科-Ray7"
+      }
+    ]
+  },
+  {
+    "id": 20,
+    "priceTier": 13,
+    "model": "小鹏 MONA M03",
+    "trim": "610 超长续航 Max",
+    "tier": "高配",
+    "range": 610,
+    "ad": "HIGH",
+    "adText": "高阶智驾",
+    "originalLink": "https://www.xiaopeng.com/m03.html",
+    "verifiedPrice": "13.98万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "汽车之家精确确认：2026款 610 超长续航 Max 指导价13.98万",
+    "links": [
+      {
+        "label": "小鹏官网M03",
+        "url": "https://www.xiaopeng.com/m03.html"
+      },
+      {
+        "label": "汽车之家-MONA M03",
+        "url": "https://www.autohome.com.cn/6998/"
+      },
+      {
+        "label": "汽车之家报价页",
+        "url": "https://www.autohome.com.cn/6998/price.html"
+      }
+    ]
+  },
+  {
+    "id": 21,
+    "priceTier": 13,
+    "model": "领克 20",
+    "trim": "545 长续航 Max",
+    "tier": "中配",
+    "range": 545,
+    "ad": "NOA",
+    "adText": "高速 NOA",
+    "originalLink": "https://www.lynkco.com.cn/cars/20",
+    "verifiedPrice": "13.38万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "汽车之家确认series ID 7812，指导价12.38-16.38万。限时价11.88-15.88万。纯电SUV，全域800V+6C超快充，标配激光雷达。基于领克Z20大改款。百度百科/知乎多源验证。",
+    "links": [
+      {
+        "url": "https://www.lynkco.com.cn/cars/20",
+        "label": "领克官网-领克20"
+      },
+      {
+        "url": "https://www.lynkco.com.cn/cars/20/20-configurator",
+        "label": "领克配置表"
+      },
+      {
+        "url": "https://www.autohome.com.cn/7812/",
+        "label": "汽车之家-领克20"
+      },
+      {
+        "url": "https://www.autohome.com.cn/7812/price.html",
+        "label": "汽车之家报价页"
+      },
+      {
+        "url": "https://baike.baidu.com/item/%E9%A2%86%E5%85%8B20/67791127",
+        "label": "百度百科-领克20"
+      }
+    ]
+  },
+  {
+    "id": 22,
+    "priceTier": 13,
+    "model": "零跑 C10",
+    "trim": "660 智享版",
+    "tier": "高配",
+    "range": 660,
+    "ad": "L2",
+    "adText": "L2 基础",
+    "originalLink": "https://www-app.leapmotor.cn/configuration-v4.html?carCode=2027C10",
+    "verifiedPrice": "13.28万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "指导价区间确认",
+    "links": [
+      {
+        "label": "零跑C10配置页",
+        "url": "https://www-app.leapmotor.cn/configuration-v4.html?carCode=2027C10"
+      },
+      {
+        "label": "汽车之家-零跑C10",
+        "url": "https://www.autohome.com.cn/7382/"
+      },
+      {
+        "label": "汽车之家报价页",
+        "url": "https://www.autohome.com.cn/7382/price.html"
+      }
+    ]
+  },
+  {
+    "id": 23,
+    "priceTier": 13,
+    "model": "银河 E5",
+    "trim": "610km 探索+版",
+    "tier": "顶配",
+    "range": 610,
+    "ad": "NOA",
+    "adText": "高速 NOA",
+    "originalLink": "https://www.galaxy-geely.com/quanxinE5",
+    "verifiedPrice": "13.58万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "指导价区间确认",
+    "links": [
+      {
+        "label": "银河官网-E5",
+        "url": "https://www.galaxy-geely.com/quanxinE5"
+      },
+      {
+        "label": "汽车之家-银河E5",
+        "url": "https://www.autohome.com.cn/7650/"
+      },
+      {
+        "label": "汽车之家报价页",
+        "url": "https://www.autohome.com.cn/7650/price.html"
+      }
+    ]
+  },
+  {
+    "id": 33,
+    "priceTier": 13,
+    "model": "零跑 C10",
+    "trim": "605 激光雷达版",
+    "tier": "次顶配",
+    "range": 605,
+    "ad": "LASER",
+    "adText": "高阶 + 激光雷达",
+    "originalLink": "https://www-app.leapmotor.cn/configuration-v4.html?carCode=2027C10",
+    "verifiedPrice": "13.58万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "零跑C10顶配约14.28万，含激光雷达版",
+    "links": [
+      {
+        "label": "零跑C10配置页",
+        "url": "https://www-app.leapmotor.cn/configuration-v4.html?carCode=2027C10"
+      },
+      {
+        "label": "汽车之家-零跑C10",
+        "url": "https://www.autohome.com.cn/7382/"
+      },
+      {
+        "label": "汽车之家报价页",
+        "url": "https://www.autohome.com.cn/7382/price.html"
+      }
+    ]
+  },
+  {
+    "id": 26,
+    "priceTier": 14,
+    "model": "埃安 Ray7",
+    "trim": "702 后驱激光宁德版",
+    "tier": "高配",
+    "range": 702,
+    "ad": "LASER",
+    "adText": "高阶 + 激光雷达",
+    "originalLink": "https://www.aion.com.cn/",
+    "verifiedPrice": "14.38万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "汽车之家确认series ID 8757，指导价12.38-15.38万。2026-11-12上市，限时价11.47-14.47万。大5米纯电轿跑，CLTC 702km，华为电驱，192线激光雷达。新浪汽车/IT之家/百度百科多源验证。",
+    "links": [
+      {
+        "url": "https://www.aion.com.cn/show/newdetail/133889.html",
+        "label": "埃安官网-Ray7新闻"
+      },
+      {
+        "url": "https://www.autohome.com.cn/8757/",
+        "label": "汽车之家-Ray7"
+      },
+      {
+        "url": "https://www.autohome.com.cn/8757/price.html",
+        "label": "汽车之家报价页"
+      },
+      {
+        "url": "https://auto.sina.com.cn/newcar/2026-11-12/detail-iniyntuy8493942.shtml",
+        "label": "新浪汽车上市报道"
+      },
+      {
+        "url": "https://www.ithome.com/1/014/398.htm",
+        "label": "IT之家预售报道"
+      },
+      {
+        "url": "https://baike.baidu.com/item/Ray7/68391099",
+        "label": "百度百科-Ray7"
+      }
+    ]
+  },
+  {
+    "id": 27,
+    "priceTier": 14,
+    "model": "小鹏 MONA M03",
+    "trim": "510 Ultra SE",
+    "tier": "次顶配",
+    "range": 510,
+    "ad": "HIGH",
+    "adText": "高阶智驾",
+    "originalLink": "https://www.xiaopeng.com/m03.html",
+    "verifiedPrice": "14.18万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "汽车之家精确确认：2026款 510 长续航 Ultra SE 指导价14.18万",
+    "links": [
+      {
+        "label": "小鹏官网M03",
+        "url": "https://www.xiaopeng.com/m03.html"
+      },
+      {
+        "label": "汽车之家-MONA M03",
+        "url": "https://www.autohome.com.cn/6998/"
+      },
+      {
+        "label": "汽车之家报价页",
+        "url": "https://www.autohome.com.cn/6998/price.html"
+      }
+    ]
+  },
+  {
+    "id": 29,
+    "priceTier": 14,
+    "model": "小鹏 MONA L05",
+    "trim": "纯电 560 Plus",
+    "tier": "入门",
+    "range": 560,
+    "ad": "NOA",
+    "adText": "高速 NOA",
+    "originalLink": "https://www.xiaopeng.com/",
+    "verifiedPrice": "14.48万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "IT之家2026-10-29报道确认：MONA L05纯电560 Plus官方指导价14.48万，首销限时价13.98万",
+    "links": [
+      {
+        "label": "小鹏官网L05",
+        "url": "https://www.xiaopeng.com/l05.html"
+      },
+      {
+        "label": "IT之家上市报道",
+        "url": "https://www.ithome.com/1/019/750.htm"
+      },
+      {
+        "label": "百度百科-MONA",
+        "url": "https://baike.baidu.com/item/MONA/63380320"
+      }
+    ]
+  },
+  {
+    "id": 30,
+    "priceTier": 14,
+    "model": "领克 20",
+    "trim": "630 长续航 Max",
+    "tier": "高配",
+    "range": 630,
+    "ad": "NOA",
+    "adText": "高速 NOA",
+    "originalLink": "https://www.lynkco.com.cn/cars/20",
+    "verifiedPrice": "14.38万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "汽车之家确认series ID 7812，指导价12.38-16.38万。限时价11.88-15.88万。纯电SUV，全域800V+6C超快充，标配激光雷达。基于领克Z20大改款。百度百科/知乎多源验证。",
+    "links": [
+      {
+        "url": "https://www.lynkco.com.cn/cars/20",
+        "label": "领克官网-领克20"
+      },
+      {
+        "url": "https://www.lynkco.com.cn/cars/20/20-configurator",
+        "label": "领克配置表"
+      },
+      {
+        "url": "https://www.autohome.com.cn/7812/",
+        "label": "汽车之家-领克20"
+      },
+      {
+        "url": "https://www.autohome.com.cn/7812/price.html",
+        "label": "汽车之家报价页"
+      },
+      {
+        "url": "https://baike.baidu.com/item/%E9%A2%86%E5%85%8B20/67791127",
+        "label": "百度百科-领克20"
+      }
+    ]
+  },
+  {
+    "id": 31,
+    "priceTier": 14,
+    "model": "比亚迪 元PLUS",
+    "trim": "630KM 超越型",
+    "tier": "高配",
+    "range": 630,
+    "ad": "L2",
+    "adText": "L2 基础",
+    "originalLink": "https://www.byd.com/cn",
+    "verifiedPrice": "14.29万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "指导价区间确认",
+    "links": [
+      {
+        "url": "https://www.byd.com/cn",
+        "label": "比亚迪官网"
+      },
+      {
+        "label": "汽车之家-元PLUS",
+        "url": "https://www.autohome.com.cn/6298/"
+      },
+      {
+        "label": "汽车之家报价页",
+        "url": "https://www.autohome.com.cn/6298/price.html"
+      }
+    ]
+  },
+  {
+    "id": 32,
+    "priceTier": 14,
+    "model": "比亚迪 元PLUS",
+    "trim": "630KM 卓越型",
+    "tier": "顶配",
+    "range": 630,
+    "ad": "HIGH",
+    "adText": "高阶智驾（选装）",
+    "originalLink": "https://www.byd.com/cn",
+    "verifiedPrice": "14.99万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "元PLUS顶配指导价约14.99万",
+    "links": [
+      {
+        "url": "https://www.byd.com/cn",
+        "label": "比亚迪官网"
+      },
+      {
+        "label": "汽车之家-元PLUS",
+        "url": "https://www.autohome.com.cn/6298/"
+      },
+      {
+        "label": "汽车之家报价页",
+        "url": "https://www.autohome.com.cn/6298/price.html"
+      }
+    ]
+  },
+  {
+    "id": 34,
+    "priceTier": 14,
+    "model": "零跑 C10",
+    "trim": "660 激光雷达版",
+    "tier": "顶配",
+    "range": 660,
+    "ad": "LASER",
+    "adText": "高阶 + 激光雷达",
+    "originalLink": "https://www-app.leapmotor.cn/configuration-v4.html?carCode=2027C10",
+    "verifiedPrice": "14.28万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "顶配约14.28万",
+    "links": [
+      {
+        "label": "零跑C10配置页",
+        "url": "https://www-app.leapmotor.cn/configuration-v4.html?carCode=2027C10"
+      },
+      {
+        "label": "汽车之家-零跑C10",
+        "url": "https://www.autohome.com.cn/7382/"
+      },
+      {
+        "label": "汽车之家报价页",
+        "url": "https://www.autohome.com.cn/7382/price.html"
+      }
+    ]
+  },
+  {
+    "id": 35,
+    "priceTier": 14,
+    "model": "零跑 C11",
+    "trim": "640 智享版",
+    "tier": "入门",
+    "range": 640,
+    "ad": "L2",
+    "adText": "L2 基础",
+    "originalLink": "https://www-app.leapmotor.cn/configuration-v4.html?carCode=2027C10",
+    "verifiedPrice": "14.38万",
+    "priceUnit": null,
+    "verificationStatus": "confirmed",
+    "verificationNote": "autohome价格页核实",
+    "links": [
+      {
+        "label": "零跑C11配置页",
+        "url": "https://www-app.leapmotor.cn/configuration-v4.html?carCode=2027C11"
+      },
+      {
+        "label": "汽车之家-零跑C11",
+        "url": "https://www.autohome.com.cn/5205/"
+      },
+      {
+        "label": "汽车之家报价页",
+        "url": "https://www.autohome.com.cn/5205/price.html"
+      }
+    ]
+  },
+  {
+    "id": 41,
+    "priceTier": 14,
+    "model": "银河 E5",
+    "trim": "610km 星舰版",
+    "tier": "顶配",
+    "range": 610,
+    "ad": "NOA",
+    "adText": "高速 NOA",
+    "originalLink": "https://www.galaxy-geely.com/quanxinE5",
+    "verifiedPrice": "14.58万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "银河E5顶配约17.98万",
+    "links": [
+      {
+        "label": "银河官网-E5",
+        "url": "https://www.galaxy-geely.com/quanxinE5"
+      },
+      {
+        "label": "汽车之家-银河E5",
+        "url": "https://www.autohome.com.cn/7650/"
+      },
+      {
+        "label": "汽车之家报价页",
+        "url": "https://www.autohome.com.cn/7650/price.html"
+      }
+    ]
+  },
+  {
+    "id": 53,
+    "priceTier": 14,
+    "model": "深蓝 SL03",
+    "trim": "705 纯电运动型",
+    "tier": "高配",
+    "range": 705,
+    "ad": "NOA",
+    "adText": "高速 NOA",
+    "originalLink": "https://www.deepal.com.cn/",
+    "verifiedPrice": "14.69万",
+    "priceUnit": null,
+    "verificationStatus": "confirmed",
+    "verificationNote": "autohome价格页核实",
+    "links": [
+      {
+        "label": "深蓝官网",
+        "url": "https://www.deepal.com.cn/"
+      },
+      {
+        "label": "长安汽车-深蓝",
+        "url": "https://www.globalchangan.com/cn/deepal.html"
+      }
+    ]
+  },
+  {
+    "id": 28,
+    "priceTier": 15,
+    "model": "小鹏 MONA M03",
+    "trim": "610 Ultra SE",
+    "tier": "顶配",
+    "range": 610,
+    "ad": "HIGH",
+    "adText": "高阶智驾",
+    "originalLink": "https://www.xiaopeng.com/m03.html",
+    "verifiedPrice": "15.18万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "汽车之家精确确认：2026款 610 超长续航 Ultra SE 指导价15.18万",
+    "links": [
+      {
+        "label": "小鹏官网M03",
+        "url": "https://www.xiaopeng.com/m03.html"
+      },
+      {
+        "label": "汽车之家-MONA M03",
+        "url": "https://www.autohome.com.cn/6998/"
+      },
+      {
+        "label": "汽车之家报价页",
+        "url": "https://www.autohome.com.cn/6998/price.html"
+      }
+    ]
+  },
+  {
+    "id": 36,
+    "priceTier": 15,
+    "model": "埃安 Ray7",
+    "trim": "702 后驱 EMB 激光宁德版",
+    "tier": "顶配",
+    "range": 702,
+    "ad": "LASER",
+    "adText": "高阶 + 激光雷达",
+    "originalLink": "https://www.aion.com.cn/",
+    "verifiedPrice": "15.38万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "汽车之家确认series ID 8757，指导价12.38-15.38万。2026-11-12上市，限时价11.47-14.47万。大5米纯电轿跑，CLTC 702km，华为电驱，192线激光雷达。新浪汽车/IT之家/百度百科多源验证。",
+    "links": [
+      {
+        "url": "https://www.aion.com.cn/show/newdetail/133889.html",
+        "label": "埃安官网-Ray7新闻"
+      },
+      {
+        "url": "https://www.autohome.com.cn/8757/",
+        "label": "汽车之家-Ray7"
+      },
+      {
+        "url": "https://www.autohome.com.cn/8757/price.html",
+        "label": "汽车之家报价页"
+      },
+      {
+        "url": "https://auto.sina.com.cn/newcar/2026-11-12/detail-iniyntuy8493942.shtml",
+        "label": "新浪汽车上市报道"
+      },
+      {
+        "url": "https://www.ithome.com/1/014/398.htm",
+        "label": "IT之家预售报道"
+      },
+      {
+        "url": "https://baike.baidu.com/item/Ray7/68391099",
+        "label": "百度百科-Ray7"
+      }
+    ]
+  },
+  {
+    "id": 37,
+    "priceTier": 15,
+    "model": "小鹏 MONA L05",
+    "trim": "纯电 535 Max",
+    "tier": "中配",
+    "range": 535,
+    "ad": "HIGH",
+    "adText": "高阶智驾",
+    "originalLink": "https://www.xiaopeng.com/",
+    "verifiedPrice": "15.48万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "IT之家确认：纯电535 Max指导价15.48万，首销限时14.98万",
+    "links": [
+      {
+        "label": "小鹏官网L05",
+        "url": "https://www.xiaopeng.com/l05.html"
+      },
+      {
+        "label": "IT之家上市报道",
+        "url": "https://www.ithome.com/1/019/750.htm"
+      },
+      {
+        "label": "百度百科-MONA",
+        "url": "https://baike.baidu.com/item/MONA/63380320"
+      }
+    ]
+  },
+  {
+    "id": 38,
+    "priceTier": 15,
+    "model": "领克 20",
+    "trim": "630 Ultra",
+    "tier": "次顶配",
+    "range": 630,
+    "ad": "NOA",
+    "adText": "高速 NOA",
+    "originalLink": "https://www.lynkco.com.cn/cars/20",
+    "verifiedPrice": "15.38万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "汽车之家确认series ID 7812，指导价12.38-16.38万。限时价11.88-15.88万。纯电SUV，全域800V+6C超快充，标配激光雷达。基于领克Z20大改款。百度百科/知乎多源验证。",
+    "links": [
+      {
+        "url": "https://www.lynkco.com.cn/cars/20",
+        "label": "领克官网-领克20"
+      },
+      {
+        "url": "https://www.lynkco.com.cn/cars/20/20-configurator",
+        "label": "领克配置表"
+      },
+      {
+        "url": "https://www.autohome.com.cn/7812/",
+        "label": "汽车之家-领克20"
+      },
+      {
+        "url": "https://www.autohome.com.cn/7812/price.html",
+        "label": "汽车之家报价页"
+      },
+      {
+        "url": "https://baike.baidu.com/item/%E9%A2%86%E5%85%8B20/67791127",
+        "label": "百度百科-领克20"
+      }
+    ]
+  },
+  {
+    "id": 39,
+    "priceTier": 15,
+    "model": "比亚迪 海狮06EV",
+    "trim": "605km 领航版",
+    "tier": "入门",
+    "range": 605,
+    "ad": "NOA",
+    "adText": "高速 NOA",
+    "originalLink": "https://www.byd.com/cn",
+    "verifiedPrice": "15.99万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "汽车之家确认海狮06指导价12.99-19.98万，series ID 8087。注意：官方名称为'海狮06'非'海狮06EV'",
+    "links": [
+      {
+        "url": "https://www.byd.com/cn",
+        "label": "比亚迪官网"
+      },
+      {
+        "label": "汽车之家-海狮06",
+        "url": "https://www.autohome.com.cn/80/"
+      },
+      {
+        "label": "汽车之家报价页",
+        "url": "https://www.autohome.com.cn/8087/price.html"
+      }
+    ]
+  },
+  {
+    "id": 40,
+    "priceTier": 15,
+    "model": "零跑 C11",
+    "trim": "640 激光雷达智尊版",
+    "tier": "中配",
+    "range": 640,
+    "ad": "LASER",
+    "adText": "高阶 + 激光雷达",
+    "originalLink": "https://www-app.leapmotor.cn/configuration-v4.html?carCode=2027C10",
+    "verifiedPrice": "15.98万",
+    "priceUnit": null,
+    "verificationStatus": "confirmed",
+    "verificationNote": "autohome价格页核实",
+    "links": [
+      {
+        "label": "零跑C11配置页",
+        "url": "https://www-app.leapmotor.cn/configuration-v4.html?carCode=2027C11"
+      },
+      {
+        "label": "汽车之家-零跑C11",
+        "url": "https://www.autohome.com.cn/5205/"
+      },
+      {
+        "label": "汽车之家报价页",
+        "url": "https://www.autohome.com.cn/5205/price.html"
+      }
+    ]
+  },
+  {
+    "id": 42,
+    "priceTier": 16,
+    "model": "小鹏 MONA L05",
+    "trim": "纯电 635 Max",
+    "tier": "高配",
+    "range": 635,
+    "ad": "HIGH",
+    "adText": "高阶智驾",
+    "originalLink": "https://www.xiaopeng.com/",
+    "verifiedPrice": "16.48万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "IT之家确认：纯电635 Max指导价16.48万，首销限时15.98万",
+    "links": [
+      {
+        "label": "小鹏官网L05",
+        "url": "https://www.xiaopeng.com/l05.html"
+      },
+      {
+        "label": "IT之家上市报道",
+        "url": "https://www.ithome.com/1/019/750.htm"
+      },
+      {
+        "label": "百度百科-MONA",
+        "url": "https://baike.baidu.com/item/MONA/63380320"
+      }
+    ]
+  },
+  {
+    "id": 43,
+    "priceTier": 16,
+    "model": "领克 20",
+    "trim": "飞驰版",
+    "tier": "顶配",
+    "range": 630,
+    "ad": "NOA",
+    "adText": "高速 NOA",
+    "originalLink": "https://www.lynkco.com.cn/cars/20",
+    "verifiedPrice": "16.38万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "汽车之家确认series ID 7812，指导价12.38-16.38万。限时价11.88-15.88万。纯电SUV，全域800V+6C超快充，标配激光雷达。基于领克Z20大改款。百度百科/知乎多源验证。",
+    "links": [
+      {
+        "url": "https://www.lynkco.com.cn/cars/20",
+        "label": "领克官网-领克20"
+      },
+      {
+        "url": "https://www.lynkco.com.cn/cars/20/20-configurator",
+        "label": "领克配置表"
+      },
+      {
+        "url": "https://www.autohome.com.cn/7812/",
+        "label": "汽车之家-领克20"
+      },
+      {
+        "url": "https://www.autohome.com.cn/7812/price.html",
+        "label": "汽车之家报价页"
+      },
+      {
+        "url": "https://baike.baidu.com/item/%E9%A2%86%E5%85%8B20/67791127",
+        "label": "百度百科-领克20"
+      }
+    ]
+  },
+  {
+    "id": 44,
+    "priceTier": 16,
+    "model": "比亚迪 海狮06EV",
+    "trim": "605km 旗舰版",
+    "tier": "中配",
+    "range": 605,
+    "ad": "HIGH",
+    "adText": "高阶智驾（选装）",
+    "originalLink": "https://www.byd.com/cn",
+    "verifiedPrice": "16.89万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "指导价区间确认",
+    "links": [
+      {
+        "url": "https://www.byd.com/cn",
+        "label": "比亚迪官网"
+      },
+      {
+        "label": "汽车之家-海狮06",
+        "url": "https://www.autohome.com.cn/8087/"
+      },
+      {
+        "label": "汽车之家报价页",
+        "url": "https://www.autohome.com.cn/8087/price.html"
+      }
+    ]
+  },
+  {
+    "id": 46,
+    "priceTier": 16,
+    "model": "比亚迪 海狮06EV",
+    "trim": "710km 远航版",
+    "tier": "高配",
+    "range": 710,
+    "ad": "HIGH",
+    "adText": "高阶智驾（选装）",
+    "originalLink": "https://www.byd.com/cn",
+    "verifiedPrice": "16.89万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "指导价区间确认",
+    "links": [
+      {
+        "url": "https://www.byd.com/cn",
+        "label": "比亚迪官网"
+      },
+      {
+        "label": "汽车之家-海狮06",
+        "url": "https://www.autohome.com.cn/8087/"
+      },
+      {
+        "label": "汽车之家报价页",
+        "url": "https://www.autohome.com.cn/8087/price.html"
+      }
+    ]
+  },
+  {
+    "id": 52,
+    "priceTier": 16,
+    "model": "广汽丰田 铂智7",
+    "trim": "600 Pro",
+    "tier": "入门",
+    "range": 600,
+    "ad": "NOA",
+    "adText": "高速 NOA",
+    "originalLink": "https://www.gac-toyota.com.cn/",
+    "verifiedPrice": "16.98万",
+    "priceUnit": null,
+    "verificationStatus": "confirmed",
+    "verificationNote": "autohome 7724价格页确认",
+    "links": [
+      {
+        "label": "汽车之家",
+        "url": "https://www.autohome.com.cn/7724/price.html"
+      },
+      {
+        "label": "广汽丰田官网",
+        "url": "https://www.gac-toyota.com.cn/"
+      },
+      {
+        "label": "汽车之家-广汽丰田",
+        "url": "https://www.autohome.com.cn/price/bc/brandid_329"
+      }
+    ]
+  },
+  {
+    "id": 45,
+    "priceTier": 17,
+    "model": "小鹏 MONA L05",
+    "trim": "纯电 635 Ultra SE",
+    "tier": "次顶配",
+    "range": 635,
+    "ad": "HIGH",
+    "adText": "高阶智驾",
+    "originalLink": "https://www.xiaopeng.com/",
+    "verifiedPrice": "17.68万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "IT之家确认：纯电635 Ultra SE指导价17.68万，首销限时17.18万",
+    "links": [
+      {
+        "label": "小鹏官网L05",
+        "url": "https://www.xiaopeng.com/l05.html"
+      },
+      {
+        "label": "IT之家上市报道",
+        "url": "https://www.ithome.com/1/019/750.htm"
+      },
+      {
+        "label": "百度百科-MONA",
+        "url": "https://baike.baidu.com/item/MONA/63380320"
+      }
+    ]
+  },
+  {
+    "id": 47,
+    "priceTier": 17,
+    "model": "比亚迪 汉EV",
+    "trim": "705KM 闪充尊贵型",
+    "tier": "入门",
+    "range": 705,
+    "ad": "HIGH",
+    "adText": "高阶智驾（选装）",
+    "originalLink": "https://www.byd.com/cn",
+    "verifiedPrice": "17.98万",
+    "priceUnit": null,
+    "verificationStatus": "confirmed",
+    "verificationNote": "autohome价格页核实",
+    "links": [
+      {
+        "url": "https://www.byd.com/cn",
+        "label": "比亚迪官网"
+      },
+      {
+        "url": "https://www.autohome.com.cn/5499/",
+        "label": "汽车之家-汉"
+      },
+      {
+        "url": "https://www.autohome.com.cn/5499/price.html",
+        "label": "汽车之家报价页"
+      }
+    ]
+  },
+  {
+    "id": 54,
+    "priceTier": 17,
+    "model": "小鹏 MONA L05",
+    "trim": "纯电 635 Ultra SE（高配）",
+    "tier": "顶配",
+    "range": 635,
+    "ad": "HIGH",
+    "adText": "高阶智驾",
+    "originalLink": "https://www.xiaopeng.com/",
+    "verifiedPrice": "17.68万",
+    "priceUnit": "万",
+    "verificationStatus": "confirmed",
+    "verificationNote": "IT之家确认纯电635 Ultra SE指导价17.68万。原数据标19万档偏高。",
+    "links": [
+      {
+        "label": "小鹏官网L05",
+        "url": "https://www.xiaopeng.com/l05.html"
+      },
+      {
+        "label": "IT之家上市报道",
+        "url": "https://www.ithome.com/1/019/750.htm"
+      },
+      {
+        "label": "百度百科-MONA",
+        "url": "https://baike.baidu.com/item/MONA/63380320"
+      }
+    ]
+  },
+  {
+    "id": 48,
+    "priceTier": 18,
+    "model": "比亚迪 海豹",
+    "trim": "650 智航版（2025款停售）",
+    "tier": "入门",
+    "range": 650,
+    "ad": "NOA",
+    "adText": "高速 NOA",
+    "originalLink": "https://www.autohome.com.cn/6394/",
+    "verifiedPrice": "18.98万",
+    "priceUnit": null,
+    "verificationStatus": "confirmed",
+    "verificationNote": "autohome 6394/sale.html确认，2025款已停售，原指导价18.98万",
+    "links": [
+      {
+        "url": "https://www.byd.com/cn",
+        "label": "比亚迪官网"
+      },
+      {
+        "url": "https://www.autohome.com.cn/6394/",
+        "label": "汽车之家-海豹"
+      },
+      {
+        "url": "https://www.autohome.com.cn/6394/price.html",
+        "label": "汽车之家报价页"
+      }
+    ]
+  },
+  {
+    "id": 49,
+    "priceTier": 18,
+    "model": "领克 10",
+    "trim": "701 智充 Max",
+    "tier": "入门",
+    "range": 701,
+    "ad": "LASER",
+    "adText": "高阶 + 激光雷达",
+    "originalLink": "https://www.lynkco.com.cn/cars/10",
+    "verifiedPrice": "18.39万",
+    "priceUnit": null,
+    "verificationStatus": "confirmed",
+    "verificationNote": "autohome价格页核实",
+    "links": [
+      {
+        "url": "https://www.lynkco.com.cn/cars/10",
+        "label": "领克官网-领克10EMP"
+      },
+      {
+        "url": "https://www.lynkco.com.cn/",
+        "label": "领克官网"
+      }
+    ]
+  },
+  {
+    "id": 51,
+    "priceTier": 18,
+    "model": "比亚迪 汉EV",
+    "trim": "705KM 闪充尊荣型",
+    "tier": "中配",
+    "range": 705,
+    "ad": "HIGH",
+    "adText": "高阶智驾（选装）",
+    "originalLink": "https://www.byd.com/cn",
+    "verifiedPrice": "18.78万",
+    "priceUnit": null,
+    "verificationStatus": "confirmed",
+    "verificationNote": "autohome价格页核实",
+    "links": [
+      {
+        "url": "https://www.byd.com/cn",
+        "label": "比亚迪官网"
+      },
+      {
+        "url": "https://www.autohome.com.cn/5499/",
+        "label": "汽车之家-汉"
+      },
+      {
+        "url": "https://www.autohome.com.cn/5499/price.html",
+        "label": "汽车之家报价页"
+      }
+    ]
+  },
+  {
+    "id": 56,
+    "priceTier": 18,
+    "model": "广汽丰田 铂智7",
+    "trim": "600 Pro 激光雷达版",
+    "tier": "中配",
+    "range": 600,
+    "ad": "LASER",
+    "adText": "高阶 + 激光雷达",
+    "originalLink": "https://www.gac-toyota.com.cn/",
+    "verifiedPrice": "18.98万",
+    "priceUnit": null,
+    "verificationStatus": "confirmed",
+    "verificationNote": "autohome 7724价格页确认",
+    "links": [
+      {
+        "label": "汽车之家",
+        "url": "https://www.autohome.com.cn/7724/price.html"
+      },
+      {
+        "label": "广汽丰田官网",
+        "url": "https://www.gac-toyota.com.cn/"
+      },
+      {
+        "label": "汽车之家-广汽丰田",
+        "url": "https://www.autohome.com.cn/price/bc/brandid_329"
+      }
+    ]
+  },
+  {
+    "id": 57,
+    "priceTier": 18,
+    "model": "广汽丰田 铂智7",
+    "trim": "700 Max",
+    "tier": "高配",
+    "range": 700,
+    "ad": "NOA",
+    "adText": "高速 NOA",
+    "originalLink": "https://www.gac-toyota.com.cn/",
+    "verifiedPrice": "18.98万",
+    "priceUnit": null,
+    "verificationStatus": "confirmed",
+    "verificationNote": "autohome 7724价格页确认",
+    "links": [
+      {
+        "label": "汽车之家",
+        "url": "https://www.autohome.com.cn/7724/price.html"
+      },
+      {
+        "label": "广汽丰田官网",
+        "url": "https://www.gac-toyota.com.cn/"
+      },
+      {
+        "label": "汽车之家-广汽丰田",
+        "url": "https://www.autohome.com.cn/price/bc/brandid_329"
+      }
+    ]
+  },
+  {
+    "id": 50,
+    "priceTier": 19,
+    "model": "红旗 天工08",
+    "trim": "670 Max",
+    "tier": "入门",
+    "range": 670,
+    "ad": "NOA",
+    "adText": "高速 NOA",
+    "originalLink": "https://hongqi.faw.cn/",
+    "verifiedPrice": "19.79万",
+    "priceUnit": null,
+    "verificationStatus": "confirmed",
+    "verificationNote": "autohome价格页核实",
+    "links": [
+      {
+        "url": "https://hongqi.faw.cn/",
+        "label": "红旗官网"
+      },
+      {
+        "url": "https://www.autohome.com.cn/6913/",
+        "label": "汽车之家-天工08"
+      },
+      {
+        "url": "https://www.autohome.com.cn/6913/price.html",
+        "label": "汽车之家报价页"
+      },
+      {
+        "url": "https://www.autohome.com.cn/cars/brand-91-x-x-x-x-1.html",
+        "label": "红旗品牌页"
+      }
+    ]
+  },
+  {
+    "id": 55,
+    "priceTier": 19,
+    "model": "比亚迪 汉EV",
+    "trim": "635KM 激光雷达旗舰型",
+    "tier": "高配",
+    "range": 635,
+    "ad": "LASER",
+    "adText": "高阶 + 激光雷达",
+    "originalLink": "https://www.byd.com/cn",
+    "verifiedPrice": "19.98万",
+    "priceUnit": null,
+    "verificationStatus": "confirmed",
+    "verificationNote": "autohome价格页核实",
+    "links": [
+      {
+        "url": "https://www.byd.com/cn",
+        "label": "比亚迪官网"
+      },
+      {
+        "url": "https://www.autohome.com.cn/5499/",
+        "label": "汽车之家-汉"
+      },
+      {
+        "url": "https://www.autohome.com.cn/5499/price.html",
+        "label": "汽车之家报价页"
+      }
+    ]
+  },
+  {
+    "id": 60,
+    "priceTier": 20,
+    "model": "广汽丰田 铂智7",
+    "trim": "700 Max 激光雷达版",
+    "tier": "顶配",
+    "range": 700,
+    "ad": "LASER",
+    "adText": "高阶 + 激光雷达",
+    "originalLink": "https://www.gac-toyota.com.cn/",
+    "verifiedPrice": "20.98万",
+    "priceUnit": null,
+    "verificationStatus": "confirmed",
+    "verificationNote": "autohome 7724价格页确认",
+    "links": [
+      {
+        "label": "汽车之家",
+        "url": "https://www.autohome.com.cn/7724/price.html"
+      },
+      {
+        "label": "广汽丰田官网",
+        "url": "https://www.gac-toyota.com.cn/"
+      },
+      {
+        "label": "汽车之家-广汽丰田",
+        "url": "https://www.autohome.com.cn/price/bc/brandid_329"
+      }
+    ]
+  },
+  {
+    "id": 58,
+    "priceTier": 22,
+    "model": "智己 L6",
+    "trim": "Pro Max",
+    "tier": "入门",
+    "range": 850,
+    "ad": "HIGH",
+    "adText": "高阶智驾",
+    "originalLink": "https://www.immotors.com/global/en/vehicle_config/l6",
+    "verifiedPrice": "22.79万",
+    "priceUnit": null,
+    "verificationStatus": "confirmed",
+    "verificationNote": "autohome 7514价格页确认，2026款Pro Max=22.79万（超20万区间）",
+    "links": [
+      {
+        "label": "汽车之家",
+        "url": "https://www.autohome.com.cn/7514/price.html"
+      },
+      {
+        "label": "智己官网L6",
+        "url": "https://www.immotors.com/global/en/vehicle_config/l6"
+      },
+      {
+        "label": "智己汽车官网",
+        "url": "https://www.immotors.com/"
+      }
+    ]
+  },
+  {
+    "id": 59,
+    "priceTier": 23,
+    "model": "比亚迪 海豹",
+    "trim": "600 四驱智驾版（2025款停售）",
+    "tier": "中配",
+    "range": 600,
+    "ad": "HIGH",
+    "adText": "高阶智驾",
+    "originalLink": "https://www.autohome.com.cn/6394/",
+    "verifiedPrice": "23.98万",
+    "priceUnit": null,
+    "verificationStatus": "confirmed",
+    "verificationNote": "autohome 6394/sale.html确认，2025款已停售，原指导价23.98万",
+    "links": [
+      {
+        "url": "https://www.byd.com/cn",
+        "label": "比亚迪官网"
+      },
+      {
+        "url": "https://www.autohome.com.cn/6394/",
+        "label": "汽车之家-海豹"
+      },
+      {
+        "url": "https://www.autohome.com.cn/6394/price.html",
+        "label": "汽车之家报价页"
+      }
+    ]
+  }
+];
+
+let currentSort = { key: 'priceTier', order: 1 };
+
+const tbody = document.getElementById('tableBody');
+const table = document.getElementById('carTable');
+const ths = table.querySelectorAll('th[data-sort]');
+
+/* ---------- 筛选：价格/续航区间、品牌多选、智驾 ---------- */
+const BRAND_PREFIXES = ['广汽丰田', '比亚迪', '吉利', '零跑', '奇瑞', '五菱', '埃安', '银河', '小鹏', '领克', '深蓝', '红旗', '智己'];
+const brandCache = new Map();
+
+function getBrand(model) {
+  if (brandCache.has(model)) return brandCache.get(model);
+  const brand = BRAND_PREFIXES.find(prefix => model.startsWith(prefix)) || model.split(/\s+/)[0];
+  brandCache.set(model, brand);
+  return brand;
+}
+
+const allBrands = [...new Set(rawData.map(item => getBrand(item.model)))]
+  .sort((a, b) => a.localeCompare(b, 'zh-CN'));
+const brandCounts = {};
+rawData.forEach(item => {
+  const brand = getBrand(item.model);
+  brandCounts[brand] = (brandCounts[brand] || 0) + 1;
+});
+
+const priceBounds = {
+  min: Math.min(...rawData.map(item => item.priceTier)),
+  max: Math.max(...rawData.map(item => item.priceTier)),
+  step: 1
+};
+const rangeBounds = {
+  min: Math.floor(Math.min(...rawData.map(item => item.range)) / 10) * 10,
+  max: Math.ceil(Math.max(...rawData.map(item => item.range)) / 10) * 10,
+  step: 10
+};
+
+const filterState = {
+  priceMin: priceBounds.min,
+  priceMax: priceBounds.max,
+  rangeMin: rangeBounds.min,
+  rangeMax: rangeBounds.max,
+  brands: new Set(),
+  ad: ''
+};
+
+const resultCountEl = document.getElementById('resultCount');
+const resetBtn = document.getElementById('resetFilters');
+
+const priceMinEl = document.getElementById('priceMin');
+const priceMaxEl = document.getElementById('priceMax');
+const priceFillEl = document.getElementById('priceFill');
+const priceValueEl = document.getElementById('priceValue');
+const priceScaleMinEl = document.getElementById('priceScaleMin');
+const priceScaleMaxEl = document.getElementById('priceScaleMax');
+
+const rangeMinEl = document.getElementById('rangeMin');
+const rangeMaxEl = document.getElementById('rangeMax');
+const rangeFillEl = document.getElementById('rangeFill');
+const rangeValueEl = document.getElementById('rangeValue');
+const rangeScaleMinEl = document.getElementById('rangeScaleMin');
+const rangeScaleMaxEl = document.getElementById('rangeScaleMax');
+
+const brandFieldEl = document.getElementById('brandField');
+const brandToggleEl = document.getElementById('brandToggle');
+const brandToggleTextEl = document.getElementById('brandToggleText');
+const brandPanelEl = document.getElementById('brandPanel');
+const brandOptionsEl = document.getElementById('brandOptions');
+const brandSelectAllEl = document.getElementById('brandSelectAll');
+const brandClearEl = document.getElementById('brandClear');
+
+const adEl = document.getElementById('filterAd');
+
+function hasActiveFilters() {
+  const brandFilterActive = filterState.brands.size > 0 && filterState.brands.size < allBrands.length;
+  return filterState.priceMin > priceBounds.min ||
+    filterState.priceMax < priceBounds.max ||
+    filterState.rangeMin > rangeBounds.min ||
+    filterState.rangeMax < rangeBounds.max ||
+    brandFilterActive ||
+    filterState.ad !== '';
+}
+
+function updateRangeUI(lo, hi, bounds, minEl, maxEl, fillEl, valueEl, unit) {
+  const span = bounds.max - bounds.min || 1;
+  const minPct = ((lo - bounds.min) / span) * 100;
+  const maxPct = ((hi - bounds.min) / span) * 100;
+  fillEl.style.left = minPct.toFixed(3) + '%';
+  fillEl.style.right = (100 - maxPct).toFixed(3) + '%';
+
+  // 两个滑块重叠时，让更容易拖动的一侧位于上层
+  minEl.style.zIndex = lo > (bounds.min + bounds.max) / 2 ? '5' : '3';
+  maxEl.style.zIndex = '4';
+
+  const lowChanged = lo > bounds.min;
+  const highChanged = hi < bounds.max;
+  let text = '全部';
+  if (lowChanged && highChanged) {
+    text = lo + ' – ' + hi + ' ' + unit;
+  } else if (highChanged) {
+    text = '≤ ' + hi + ' ' + unit;
+  } else if (lowChanged) {
+    text = '≥ ' + lo + ' ' + unit;
+  }
+  valueEl.textContent = text;
+  valueEl.classList.toggle('is-all', !lowChanged && !highChanged);
+  minEl.setAttribute('aria-valuetext', lo + ' ' + unit);
+  maxEl.setAttribute('aria-valuetext', hi + ' ' + unit);
+}
+
+function syncFilterUI() {
+  priceMinEl.value = filterState.priceMin;
+  priceMaxEl.value = filterState.priceMax;
+  rangeMinEl.value = filterState.rangeMin;
+  rangeMaxEl.value = filterState.rangeMax;
+
+  priceScaleMinEl.textContent = priceBounds.min + ' 万';
+  priceScaleMaxEl.textContent = priceBounds.max + ' 万';
+  rangeScaleMinEl.textContent = rangeBounds.min + ' km';
+  rangeScaleMaxEl.textContent = rangeBounds.max + ' km';
+  updateRangeUI(filterState.priceMin, filterState.priceMax, priceBounds, priceMinEl, priceMaxEl, priceFillEl, priceValueEl, '万');
+  updateRangeUI(filterState.rangeMin, filterState.rangeMax, rangeBounds, rangeMinEl, rangeMaxEl, rangeFillEl, rangeValueEl, 'km');
+
+  brandOptionsEl.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
+    checkbox.checked = filterState.brands.has(checkbox.value);
+  });
+  const selectedCount = filterState.brands.size;
+  const allSelected = selectedCount === allBrands.length;
+  brandToggleEl.classList.remove('has-value');
+  brandToggleEl.title = '';
+  if (selectedCount === 0 || allSelected) {
+    brandToggleTextEl.textContent = '全部品牌';
+  } else {
+    brandToggleEl.classList.add('has-value');
+    brandToggleTextEl.textContent = selectedCount === 1 ? [...filterState.brands][0] : '已选 ' + selectedCount + ' 个品牌';
+    brandToggleEl.title = [...filterState.brands].join('、');
+  }
+
+  adEl.value = filterState.ad;
+  adEl.classList.toggle('has-value', filterState.ad !== '');
+  resetBtn.disabled = !hasActiveFilters();
+}
+
+function handleFilterChange() {
+  syncFilterUI();
+  renderTable();
+}
+
+function resetFilters() {
+  filterState.priceMin = priceBounds.min;
+  filterState.priceMax = priceBounds.max;
+  filterState.rangeMin = rangeBounds.min;
+  filterState.rangeMax = rangeBounds.max;
+  filterState.brands.clear();
+  filterState.ad = '';
+  setBrandPanelOpen(false);
+  handleFilterChange();
+}
+
+function setBrandPanelOpen(open) {
+  brandPanelEl.hidden = !open;
+  brandToggleEl.setAttribute('aria-expanded', String(open));
+}
+
+function buildBrandOptions() {
+  const fragment = document.createDocumentFragment();
+  allBrands.forEach(brand => {
+    const label = document.createElement('label');
+    label.className = 'brand-opt';
+
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.value = brand;
+
+    const name = document.createElement('span');
+    name.className = 'brand-opt-name';
+    name.textContent = brand;
+
+    const count = document.createElement('span');
+    count.className = 'brand-opt-count';
+    count.textContent = brandCounts[brand];
+    count.title = brandCounts[brand] + ' 款配置';
+
+    label.append(checkbox, name, count);
+    fragment.appendChild(label);
+  });
+  brandOptionsEl.appendChild(fragment);
+}
+
+function buildAdOptions() {
+  const AD_ORDER = ['无', 'L2', 'NOA', 'HIGH', 'LASER'];
+  const AD_LABELS = { '无': '无智驾', L2: 'L2 基础', NOA: '高速 NOA', HIGH: '高阶智驾', LASER: '高阶 + 激光雷达' };
+  const present = new Set(rawData.map(item => item.ad));
+  const values = AD_ORDER.filter(value => present.has(value))
+    .concat([...present].filter(value => !AD_ORDER.includes(value)));
+  values.forEach(value => {
+    const option = document.createElement('option');
+    option.value = value;
+    option.textContent = AD_LABELS[value] || value;
+    adEl.appendChild(option);
+  });
+}
+
+function bindRangeInputs(minEl, maxEl, minKey, maxKey, bounds) {
+  [minEl, maxEl].forEach(el => {
+    el.min = bounds.min;
+    el.max = bounds.max;
+    el.step = bounds.step;
+  });
+  minEl.addEventListener('input', () => {
+    filterState[minKey] = Math.min(Number(minEl.value), filterState[maxKey]);
+    handleFilterChange();
+  });
+  maxEl.addEventListener('input', () => {
+    filterState[maxKey] = Math.max(Number(maxEl.value), filterState[minKey]);
+    handleFilterChange();
+  });
+}
+
+function initFilters() {
+  buildBrandOptions();
+  buildAdOptions();
+  bindRangeInputs(priceMinEl, priceMaxEl, 'priceMin', 'priceMax', priceBounds);
+  bindRangeInputs(rangeMinEl, rangeMaxEl, 'rangeMin', 'rangeMax', rangeBounds);
+
+  brandToggleEl.addEventListener('click', () => {
+    setBrandPanelOpen(brandPanelEl.hidden);
+  });
+  document.addEventListener('click', event => {
+    if (!brandPanelEl.hidden && !brandFieldEl.contains(event.target)) setBrandPanelOpen(false);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !brandPanelEl.hidden) {
+      setBrandPanelOpen(false);
+      brandToggleEl.focus();
+    }
+  });
+
+  brandOptionsEl.addEventListener('change', event => {
+    const checkbox = event.target;
+    if (checkbox.type !== 'checkbox') return;
+    if (checkbox.checked) {
+      filterState.brands.add(checkbox.value);
+    } else {
+      filterState.brands.delete(checkbox.value);
+    }
+    handleFilterChange();
+  });
+  brandSelectAllEl.addEventListener('click', () => {
+    allBrands.forEach(brand => filterState.brands.add(brand));
+    handleFilterChange();
+  });
+  brandClearEl.addEventListener('click', () => {
+    filterState.brands.clear();
+    handleFilterChange();
+  });
+
+  adEl.addEventListener('change', () => {
+    filterState.ad = adEl.value;
+    handleFilterChange();
+  });
+  resetBtn.addEventListener('click', resetFilters);
+  tbody.addEventListener('click', event => {
+    if (event.target.closest('[data-action="reset-filters"]')) resetFilters();
+  });
+}
+
+function formatMsrp(price) {
+  if (!price || price === 'null') return '<span class="msrp-na">—</span>';
+  return price;
+}
+
+function renderLinks(links) {
+  if (!links || links.length === 0) return '<span class="msrp-na">—</span>';
+  return links.map(l => '<a href="' + l.url + '" target="_blank" rel="noopener">' + l.label + '</a>').join('');
+}
+
+function renderTable() {
+  const brandFilterActive = filterState.brands.size > 0 && filterState.brands.size < allBrands.length;
+  let filteredData = rawData.filter(item => {
+    if (item.priceTier < filterState.priceMin || item.priceTier > filterState.priceMax) return false;
+    if (item.range < filterState.rangeMin || item.range > filterState.rangeMax) return false;
+    if (brandFilterActive && !filterState.brands.has(getBrand(item.model))) return false;
+    if (filterState.ad && item.ad !== filterState.ad) return false;
+    return true;
+  });
+
+  filteredData.sort((a, b) => {
+    let va = a[currentSort.key];
+    let vb = b[currentSort.key];
+    if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * currentSort.order;
+    if (va == null) va = '';
+    if (vb == null) vb = '';
+    va = va.toString().toLowerCase();
+    vb = vb.toString().toLowerCase();
+    if (va < vb) return -1 * currentSort.order;
+    if (va > vb) return 1 * currentSort.order;
+    return 0;
+  });
+
+  const hasFilter = hasActiveFilters();
+  if (hasFilter) {
+    resultCountEl.textContent = '显示 ' + filteredData.length + ' / ' + rawData.length + ' 款配置';
+  } else {
+    resultCountEl.textContent = '共 ' + rawData.length + ' 款配置';
+  }
+  resultCountEl.classList.toggle('is-filtered', hasFilter);
+
+  const canMerge = !hasFilter && currentSort.key === 'priceTier' && currentSort.order === 1;
+  let tbodyHtml = '';
+
+  if (filteredData.length === 0) {
+    tbodyHtml = '<tr class="empty-row"><td colspan="7"><div class="empty-state">' +
+      '<strong>没有符合条件的配置</strong>' +
+      '<span>试试放宽价格、续航区间，或减少品牌限制。</span>' +
+      '<button type="button" class="reset-btn" data-action="reset-filters">重置筛选</button>' +
+      '</div></td></tr>';
+  } else if (canMerge) {
+    let i = 0;
+    while (i < filteredData.length) {
+      let price = filteredData[i].priceTier;
+      let j = i;
+      while (j < filteredData.length && filteredData[j].priceTier === price) j++;
+      let k = i;
+      while (k < j) {
+        let model = filteredData[k].model;
+        let l = k;
+        while (l < j && filteredData[l].model === model) l++;
+        for (let m = k; m < l; m++) {
+          let row = filteredData[m];
+          let isBoundary = (m === i);
+          let priceSpan = (m === i) ? (j - i) : 0;
+          let modelSpan = (m === k) ? (l - k) : 0;
+          tbodyHtml += '<tr class="' + (isBoundary ? 'price-boundary' : '') + '">';
+          if (priceSpan > 0) tbodyHtml += '<td class="price-cell" rowspan="' + priceSpan + '">' + price + ' 万</td>';
+          if (modelSpan > 0) tbodyHtml += '<td class="model-cell" rowspan="' + modelSpan + '">' + row.model + '</td>';
+          tbodyHtml += '<td class="trim-cell"><span class="tier-badge tier-' + row.tier + '">' + row.tier + '</span>' + row.trim + '</td>';
+          tbodyHtml += '<td class="msrp-cell">' + formatMsrp(row.verifiedPrice) + '</td>';
+          tbodyHtml += '<td class="range-cell">' + row.range + ' km</td>';
+          tbodyHtml += '<td class="ad-cell"><span class="tag t-' + row.ad.toLowerCase() + '">' + row.adText + '</span></td>';
+          tbodyHtml += '<td class="link-cell">' + renderLinks(row.links) + '</td>';
+          tbodyHtml += '</tr>';
+        }
+        k = l;
+      }
+      i = j;
+    }
+  } else {
+    filteredData.forEach((row, idx) => {
+      let isBoundary = idx === 0 || filteredData[idx - 1].priceTier !== row.priceTier;
+      tbodyHtml += '<tr class="' + (isBoundary ? 'price-boundary' : '') + '">';
+      tbodyHtml += '<td class="price-cell">' + row.priceTier + ' 万</td>';
+      tbodyHtml += '<td class="model-cell">' + row.model + '</td>';
+      tbodyHtml += '<td class="trim-cell"><span class="tier-badge tier-' + row.tier + '">' + row.tier + '</span>' + row.trim + '</td>';
+      tbodyHtml += '<td class="msrp-cell">' + formatMsrp(row.verifiedPrice) + '</td>';
+      tbodyHtml += '<td class="range-cell">' + row.range + ' km</td>';
+      tbodyHtml += '<td class="ad-cell"><span class="tag t-' + row.ad.toLowerCase() + '">' + row.adText + '</span></td>';
+      tbodyHtml += '<td class="link-cell">' + renderLinks(row.links) + '</td>';
+      tbodyHtml += '</tr>';
+    });
+  }
+
+  tbody.innerHTML = tbodyHtml;
+  ths.forEach(th => {
+    const arrow = th.querySelector('.sort-arrow');
+    if (th.getAttribute('data-sort') === currentSort.key) {
+      arrow.textContent = currentSort.order === 1 ? '↑' : '↓';
+      arrow.classList.add('active');
+    } else {
+      arrow.textContent = '↕';
+      arrow.classList.remove('active');
+    }
+  });
+}
+
+ths.forEach(th => {
+  th.addEventListener('click', () => {
+    let key = th.getAttribute('data-sort');
+    if (currentSort.key === key) {
+      currentSort.order *= -1;
+    } else {
+      currentSort.key = key;
+      currentSort.order = 1;
+    }
+    renderTable();
+  });
+});
+
+initFilters();
+syncFilterUI();
+renderTable();
+</script>
+</body>
+</html>
